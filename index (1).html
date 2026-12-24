@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>세계 나라 맞히기 게임 - 세계 수도·지리 퀴즈 | Geo Quiz</title>
+<meta name="description" content="세계 지도에서 나라와 수도를 맞혀 보세요. 대륙별 지리 퀴즈, 국기 학습, 단계별 힌트를 제공하는 무료 Geo Quiz 게임입니다.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#17243a;--muted:#68758a;--blue:#2864dc;--line:#e3e9f2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+header{padding:24px 18px 18px;text-align:center;background:linear-gradient(135deg,#173b75,#2864dc);color:white}
+header h1{margin:0 0 6px;font-size:clamp(24px,4vw,34px)}header p{margin:0;color:#dce8ff}
+main{max-width:1100px;margin:22px auto;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,.8fr);gap:18px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 24px #173b750c;overflow:hidden}
+#map{height:570px;width:100%;background:#eaf1f7}.maptop{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.maplabel{font-weight:700}.small{font-size:13px;color:var(--muted)}
+.side{padding:20px}.side h2{font-size:20px;margin:0 0 8px}.side p{color:var(--muted);line-height:1.55;margin:0 0 18px}
+label{display:block;font-size:13px;font-weight:700;margin:16px 0 7px}
+select,input{width:100%;padding:12px;border:1px solid #cfd8e6;border-radius:10px;background:white;color:var(--ink);font:inherit}
+input{font-size:16px}
+button{border:0;border-radius:10px;padding:12px 15px;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:default}input:disabled{background:#f1f4f8;color:#65768a}
+.primary{background:var(--blue);color:white;width:100%;margin-top:10px}.secondary{background:#edf2fa;color:#28456f}.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.hint-panel{margin-top:12px;padding:12px 13px;border:1px solid #d9e5fa;background:#f6f9ff;border-radius:12px}.hint-panel[hidden]{display:none}.hint-panel h3{font-size:14px;margin:0 0 9px;color:#294678}.hint-panel ol{padding:0;margin:0;list-style:none;display:grid;gap:9px}.hint-panel li{display:flex;align-items:flex-start;gap:8px;line-height:1.45;font-size:14px;overflow-wrap:anywhere}.hint-step{background:#e1eafd;color:#28529c;min-width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}.hint-country-label{font-weight:700;color:#354c71;border-color:#b6c9e3;font-size:12px}.secondary:disabled{opacity:.55;cursor:default}
+.feedback{white-space:pre-line;min-height:52px;margin-top:14px;padding:12px;border-radius:10px;background:#f3f6fb;font-weight:600;line-height:1.45}
+.stats{display:flex;gap:8px;margin:16px 0}.stat{flex:1;padding:11px;background:#f5f7fb;border-radius:10px;text-align:center}.stat strong{display:block;font-size:20px}.stat span{font-size:12px;color:var(--muted)}
+.progress{height:7px;background:#e9eef6;border-radius:99px;overflow:hidden;margin:12px 0 18px}.progress div{height:100%;background:#3b78e7;width:0;transition:width .2s}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
+.leaflet-control-attribution{font-size:10px!important}
+#wrongList{overflow-wrap:anywhere}@media(max-width:800px){main{grid-template-columns:1fr}#map{height:430px}.side{order:-1}}
+.language-picker{display:flex;justify-content:center;align-items:center;gap:8px;margin:14px auto 0;width:max-content}.language-picker select{width:auto;padding:7px 12px;font-size:14px;color:#17243a}
+</style>
+</head>
+<body>
+<header><h1><span data-i18n="0">🌍 세계 나라 맞히기</span></h1><p><span data-i18n="1">주변 국가와 국경 모양을 보고 가운데 나라의 이름을 맞혀 보세요!</span></p><label class="language-picker"><span aria-hidden="true">🌐</span><select id="language" aria-label="Language"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="es">Español</option><option value="zh">简体中文</option></select></label></header>
+<main>
+<section class="panel">
+ <div class="maptop"><span class="maplabel"><span data-i18n="2">🗺️ 나라 지도</span></span><span class="small" id="mapStatus" data-i18n="3">지도를 불러오는 중...</span></div>
+ <div id="map"></div>
+</section>
+<aside class="panel side">
+ <h2><span data-i18n="4">나라 이름은?</span></h2>
+ <p><span data-i18n="5">파란색으로 강조된 나라와 주변 국가의 국경 모양을 보고 나라 이름을 입력하세요.</span></p>
+ <label for="mode"><span data-i18n="6">게임 모드</span></label>
+ <select id="mode">
+  <option value="outline" data-i18n="7">주변 국가 보고 맞히기</option>
+  <option value="dual" data-i18n="8">나라와 수도 함께 맞히기 (2점)</option>
+  <option value="click" data-i18n="9">세계 지도에서 위치 클릭</option>
+  <option value="learn" data-i18n="10">국기·수도 학습</option>
+ </select>
+ <label for="difficulty"><span data-i18n="11">난이도</span></label>
+ <select id="difficulty">
+  <option value="easy" data-i18n="12">쉬움 — 주변국 최대 5개</option>
+  <option value="normal" selected data-i18n="13">보통 — 주변국 최대 3개</option>
+  <option value="hard" data-i18n="14">어려움 — 주변국 1개</option>
+ </select>
+ <label for="region"><span data-i18n="15">출제 범위</span></label>
+ <select id="region">
+  <option value="모든 나라" data-i18n="16">모든 나라</option><option value="유럽" data-i18n="17">유럽</option><option value="아시아" data-i18n="18">아시아</option><option value="아프리카" data-i18n="19">아프리카</option><option value="북아메리카" data-i18n="20">북아메리카</option><option value="남아메리카" data-i18n="21">남아메리카</option><option value="오세아니아" data-i18n="22">오세아니아</option>
+ </select>
+ <div class="stats"><div class="stat"><strong id="score">0</strong><span id="scoreLabel" data-i18n="23">정답</span></div><div class="stat"><strong id="count">0</strong><span id="countLabel" data-i18n="24">도전 횟수</span></div><div class="stat"><strong id="percent">0%</strong><span id="percentLabel" data-i18n="25">정답률</span></div></div>
+ <div class="progress"><div id="progressbar"></div></div>
+ <div id="learnCard" style="display:none;padding:14px;background:#f3f6fb;border-radius:12px;margin:12px 0">
+  <div style="display:flex;align-items:center;gap:12px"><img id="flag" alt="국기" style="display:none;width:76px;height:auto;border:1px solid #dce3ed;border-radius:5px"><span id="flagEmoji" style="font-size:40px;line-height:1.2"></span><div><strong id="learnName"></strong><div class="small" id="learnContinent"></div></div></div>
+  <p style="margin:12px 0 0;color:#26364e"><b><span data-i18n="26">수도:</span></b> <span id="capital"></span></p>
+ </div>
+ <div id="answerArea">
+  <label for="answer"><span data-i18n="27">나라 이름 입력</span></label>
+  <input id="answer" autocomplete="off" placeholder="예: 대한민국 또는 South Korea">
+  <div id="capitalAnswerArea" hidden>
+  <label for="capitalAnswer"><span data-i18n="28">수도 이름 입력</span></label>
+  <input id="capitalAnswer" autocomplete="off" placeholder="예: 서울 또는 Seoul">
+  <p class="small" style="margin:8px 0 0"><span data-i18n="29">나라와 수도는 각각 1점입니다. 모르는 항목은 비워도 됩니다.</span></p>
+  </div>
+  <button class="primary" id="check"><span data-i18n="30">정답 확인</span></button>
+ </div>
+ <div class="actions" id="gameActions"><button class="secondary" id="hint" data-i18n="31">힌트 보기 (0/4)</button><button class="secondary" id="next"><span data-i18n="32">다음 문제</span></button></div>
+ <div class="hint-panel" id="hintPanel" hidden><h3 id="hintHeading" data-i18n="33">공개한 힌트</h3><ol id="hintList" aria-live="polite" aria-labelledby="hintHeading"></ol></div>
+ <div class="feedback" id="feedback" aria-live="polite" data-i18n="34">지도가 준비되면 문제가 시작됩니다.</div>
+ <section style="margin-top:20px;border-top:1px solid var(--line);padding-top:14px">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b><span data-i18n="35">오답 노트</span></b><span class="small" id="wrongCount" data-i18n="36">0개</span></div>
+  <div id="wrongList" class="small" style="margin-top:8px;line-height:1.8" data-i18n="37">아직 틀린 나라가 없습니다.</div>
+  <button class="secondary" id="review" style="width:100%;margin-top:8px"><span data-i18n="38">오답 다시 풀기</span></button>
+ </section>
+ <p class="small" style="margin-top:15px"><span data-i18n="39">※ 시간 제한 없이 연습할 수 있습니다. 한글 또는 영어 국가명으로 답할 수 있습니다.</span></p>
+</aside>
+</main>
+<footer><span data-i18n="86">지도 데이터: Natural Earth 기반 GeoJSON · 지도 라이브러리: Leaflet · 국가 정보:</span> <a href="https://github.com/mledoze/countries">mledoze/countries</a> (<a href="COUNTRIES-LICENSE.txt">ODbL</a>)</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+<script>
+const map=L.map('map',{zoomControl:true,scrollWheelZoom:true,preferCanvas:true}).setView([25,10],2);
+map.createPane('baseCountries');map.getPane('baseCountries').style.zIndex=250;map.getPane('baseCountries').style.pointerEvents='none';
+map.attributionControl.addAttribution('Natural Earth · geo-countries');
+const regionNames={'Europe':'유럽','Asia':'아시아','Africa':'아프리카','North America':'북아메리카','South America':'남아메리카','Oceania':'오세아니아'};
+let metadata={}; let metadataByName={}; let wrong=new Map(); let reviewQueue=[]; let reviewMode=false; let clickLayers=[];
+const aliases={
+'대한민국':['south korea','republic of korea','korea, republic of','korea'], '조선민주주의인민공화국':['north korea','korea, democratic people\'s republic of'],
+'미국':['united states of america','united states','usa'], '영국':['united kingdom','uk'], '러시아':['russian federation'],
+'중국':['people\'s republic of china'], '베트남':['viet nam'], '라오스':['lao pdr'], '시리아':['syrian arab republic'],
+'이란':['islamic republic of iran'], '탄자니아':['united republic of tanzania'], '볼리비아':['plurinational state of bolivia'],
+'베네수엘라':['bolivarian republic of venezuela'], '몰도바':['republic of moldova'], '브루나이':['brunei darussalam'],
+'체코':['czechia'], '북마케도니아':['republic of north macedonia'], '콩고민주공화국':['democratic republic of the congo'],
+'콩고공화국':['republic of the congo'], '코트디부아르':['ivory coast'], '에스와티니':['swaziland'],
+'미얀마':['burma'], '바하마':['the bahamas'], '감비아':['the gambia'], '튀르키예':['turkey'],
+'바티칸 시국':['vatican'], '팔레스타인':['state of palestine'], '대만':['taiwan']
+};
+let countries=[], current=null, layers=[], score=0,count=0,answered=false;
+let hintStage=0,questionNeighbours=[],hintMapLayers=new Map(),lastMode='outline';
+const HINT_MAX=4;
+const $=id=>document.getElementById(id);
+
+const TRANSLATIONS=[["🌍 세계 나라 맞히기","🌍 World Geography Quiz","🌍 世界の国名クイズ","🌍 Quiz de geografía mundial","🌍 世界国家地理测验"],["주변 국가와 국경 모양을 보고 가운데 나라의 이름을 맞혀 보세요!","Guess the highlighted country from its borders and neighbors!","周辺の国と国境を見て、中央の国名を当てよう！","¡Adivina el país destacado por sus fronteras y vecinos!","根据边界和邻国猜出高亮国家！"],["🗺️ 나라 지도","🗺️ Country map","🗺️ 世界地図","🗺️ Mapa de países","🗺️ 国家地图"],["지도를 불러오는 중...","Loading map...","地図を読み込み中…","Cargando mapa…","正在加载地图…"],["나라 이름은?","Which country is it?","どの国？","¿Qué país es?","这是哪个国家？"],["파란색으로 강조된 나라와 주변 국가의 국경 모양을 보고 나라 이름을 입력하세요.","Look at the highlighted country and its neighbors, then enter its name.","青く表示された国と周辺の国境を見て国名を入力してください。","Observa el país azul y sus vecinos e introduce su nombre.","观察蓝色高亮国家和周边国界，输入国名。"],["게임 모드","Game mode","ゲームモード","Modo de juego","游戏模式"],["주변 국가 보고 맞히기","Guess from neighbors","周辺国から国名を当てる","Adivinar por países vecinos","根据邻国猜国名"],["나라와 수도 함께 맞히기 (2점)","Country and capital (2 points)","国名と首都（2点）","País y capital (2 puntos)","国家和首都（2分）"],["세계 지도에서 위치 클릭","Find on the map","地図で場所をクリック","Encontrar en el mapa","在地图上点击位置"],["국기·수도 학습","Learn flags and capitals","国旗・首都の学習","Aprender banderas y capitales","学习国旗和首都"],["난이도","Difficulty","難易度","Dificultad","难度"],["쉬움 — 주변국 최대 5개","Easy — up to 5 neighbors","簡単 — 周辺国最大5か国","Fácil — hasta 5 vecinos","简单 — 最多5个邻国"],["보통 — 주변국 최대 3개","Normal — up to 3 neighbors","普通 — 周辺国最大3か国","Normal — hasta 3 vecinos","普通 — 最多3个邻国"],["어려움 — 주변국 1개","Hard — 1 neighbor","難しい — 周辺国1か国","Difícil — 1 vecino","困难 — 1个邻国"],["출제 범위","Region","出題範囲","Región","出题范围"],["모든 나라","All countries","すべての国","Todos los países","所有国家"],["유럽","Europe","ヨーロッパ","Europa","欧洲"],["아시아","Asia","アジア","Asia","亚洲"],["아프리카","Africa","アフリカ","África","非洲"],["북아메리카","North America","北アメリカ","América del Norte","北美洲"],["남아메리카","South America","南アメリカ","América del Sur","南美洲"],["오세아니아","Oceania","オセアニア","Oceanía","大洋洲"],["정답","Correct","正解","Correctas","正确"],["도전 횟수","Attempts","挑戦回数","Intentos","尝试次数"],["정답률","Accuracy","正答率","Precisión","正确率"],["수도:","Capital:","首都：","Capital:","首都："],["나라 이름 입력","Country name","国名を入力","Nombre del país","输入国名"],["수도 이름 입력","Capital name","首都名を入力","Nombre de la capital","输入首都"],["나라와 수도는 각각 1점입니다. 모르는 항목은 비워도 됩니다.","Each answer earns 1 point. Leave either blank if unsure.","国名と首都は各1点。不明な項目は空欄でも構いません。","Cada respuesta vale 1 punto. Puedes dejar una en blanco.","国家和首都各1分，不知道可以留空。"],["정답 확인","Check answer","解答を確認","Comprobar","检查答案"],["힌트 보기 (0/4)","Show hint (0/4)","ヒントを見る (0/4)","Ver pista (0/4)","查看提示（0/4）"],["다음 문제","Next","次の問題","Siguiente","下一题"],["공개한 힌트","Revealed hints","公開したヒント","Pistas reveladas","已显示的提示"],["지도가 준비되면 문제가 시작됩니다.","The quiz starts when the map is ready.","地図の準備ができたら開始します。","El juego empieza al cargar el mapa.","地图加载完成后游戏开始。"],["오답 노트","Review mistakes","間違いノート","Repasar errores","错题本"],["0개","0","0件","0","0题"],["아직 틀린 나라가 없습니다.","No mistakes yet.","まだ間違いはありません。","Aún no hay errores.","暂无错题。"],["오답 다시 풀기","Retry mistakes","間違いを解き直す","Repetir errores","重做错题"],["※ 시간 제한 없이 연습할 수 있습니다. 한글 또는 영어 국가명으로 답할 수 있습니다.","No time limit. Country names are accepted in all five languages. Capitals: Korean or English.","時間制限なし。国名は5言語、首都名は韓国語または英語で回答できます。","Sin límite de tiempo. Países: cinco idiomas. Capitales: coreano o inglés.","不限时。国名支持五种语言，首都支持韩语或英语。"],["정답 국가 + 주변 {0}개국","Target + {0} neighbors","対象国＋周辺{0}か国","País objetivo + {0} vecinos","目标国＋{0}个邻国"],["국기와 수도를 확인하세요","Explore the flag and capital","国旗と首都を確認しよう","Consulta la bandera y la capital","查看国旗和首都"],["정답 국가의 위치를 지도에서 클릭하세요","Click the country's location on the map","地図で国の場所をクリックしてください","Haz clic en el país del mapa","在地图上点击目标国家"],["준비 완료","Ready","準備完了","Listo","准备完成"],["불러오기 실패","Loading failed","読み込み失敗","Error de carga","加载失败"],["정답입니다! {0}의 위치를 정확히 찾았어요.","Correct! You found {0}.","正解！{0}の場所を見つけました。","¡Correcto! Encontraste {0}.","正确！你找到了{0}。"],["아쉽습니다. 선택한 곳은 {0}입니다. 다시 시도해 보세요.","That was {0}. Try again.","選んだのは{0}です。もう一度挑戦！","Ese país era {0}. Inténtalo de nuevo.","你选择的是{0}，请重试。"],["이 범위의 국가 데이터를 찾지 못했습니다.","No countries found for this region.","この範囲の国が見つかりません。","No hay países en esta región.","此范围内未找到国家。"],["지도에서 {0}의 위치를 클릭하세요.","Find {0} on the map.","地図で{0}の場所をクリック。","Encuentra {0} en el mapa.","在地图上找出{0}。"],["파란색 나라의 이름과 수도를 입력해 보세요. 각 1점입니다.","Enter the highlighted country and capital. Each is worth 1 point.","青い国の国名と首都を入力してください。各1点です。","Introduce el país azul y su capital. Cada uno vale 1 punto.","输入蓝色国家的国名和首都，各1分。"],["지도를 보고 나라 이름을 입력해 보세요.","Look at the map and enter the country name.","地図を見て国名を入力してください。","Mira el mapa e introduce el nombre del país.","观察地图并输入国名。"],["나라 이름이나 수도 중 하나 이상 입력해 주세요.","Enter at least a country or a capital.","国名か首都を少なくとも1つ入力してください。","Introduce al menos un país o una capital.","请至少输入国名或首都之一。"],["정답입니다","Correct","正解","Correcto","正确"],["오답 · 정답: {0}","Incorrect · Answer: {0}","不正解 · 正解：{0}","Incorrecto · Respuesta: {0}","错误 · 答案：{0}"],["이번 문제: {0}/2점\\n나라 이름: {1}\\n수도: {2}","This question: {0}/2 points\\nCountry: {1}\\nCapital: {2}","今回：{0}/2点\\n国名：{1}\\n首都：{2}","Esta pregunta: {0}/2 puntos\\nPaís: {1}\\nCapital: {2}","本题：{0}/2分\\n国家：{1}\\n首都：{2}"],["나라 이름을 먼저 입력해 주세요.","Enter a country name first.","先に国名を入力してください。","Introduce primero un país.","请先输入国名。"],["정답입니다! {0}","Correct! {0}","正解！{0}","¡Correcto! {0}","正确！{0}"],["아쉽지만 정답이 아닙니다. 다시 생각해 보세요.","Not quite. Try again!","不正解です。もう一度考えてみよう。","No es correcto. ¡Inténtalo de nuevo!","答错了，再想一想！"],["난이도가 변경되었습니다. 주변국 힌트 개수에 적용됩니다.","Difficulty changed. It controls the number of neighbor hints.","難易度を変更しました。周辺国ヒントの数に反映されます。","Dificultad cambiada. Afecta al número de pistas de vecinos.","难度已更改，将调整邻国提示数量。"],["현재 범위에 다시 풀 오답이 없습니다.","No mistakes to retry in this region.","この範囲に解き直す問題はありません。","No hay errores que repasar en esta región.","当前范围没有可重做的错题。"],["오답 노트에서 문제를 가져왔습니다.","Question loaded from your mistakes.","間違いノートから出題します。","Pregunta sacada de tus errores.","已从错题本加载题目。"],["지도 데이터를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.","Could not load map data. Check your connection and reload.","地図を読み込めませんでした。接続を確認して再読み込みしてください。","No se pudo cargar el mapa. Comprueba la conexión y recarga.","无法加载地图数据。请检查网络后刷新。"],["누적 점수","Points","累計得点","Puntos","累计得分"],["완료 문제","Completed","解答済み","Completadas","已完成"],["득점률","Score rate","得点率","Puntuación","得分率"],["힌트 모두 공개","All hints revealed","全ヒント公開済み","Todas las pistas visibles","所有提示已显示"],["다음 힌트 ({0}/{1})","Next hint ({0}/{1})","次のヒント ({0}/{1})","Siguiente pista ({0}/{1})","下一条提示（{0}/{1}）"],["지도에 표시된 가까운 국가가 없습니다.","No nearby countries shown.","近くに表示された国はありません。","No hay países vecinos visibles.","地图上没有附近国家。"],["지역: {0}","Region: {0}","地域：{0}","Región: {0}","地区：{0}"],["등록된 수도가 없어 지역 힌트 제공: {0}","No capital listed. Region: {0}","首都情報なし。地域：{0}","Sin capital registrada. Región: {0}","暂无首都信息，地区：{0}"],["등록된 수도 정보가 없습니다.","No capital information.","首都情報がありません。","No hay datos de la capital.","暂无首都信息。"],["수도 이름과 국가명이 같거나 수도 이름에 국가명이 포함됩니다.","The capital name matches or contains the country name.","首都名が国名と同じか、国名を含みます。","La capital coincide con el nombre del país o lo contiene.","首都名称与国名相同或包含国名。"],["수도의 영어 첫 글자: “{0}”","First letter of the English capital: “{0}”","首都の英語名の最初の文字：'{0}'","Primera letra de la capital en inglés: “{0}”","首都英文名首字母：“{0}”"],["수도 정보가 없습니다.","No capital information.","首都情報がありません。","No hay datos de la capital.","暂无首都信息。"],["현재 언어 이름 {0}글자 (공백 제외)","Name length in selected language: {0} (excluding spaces and punctuation)","選択言語の国名：{0}文字（空白・記号を除く）","Nombre en el idioma seleccionado: {0} letras (sin espacios ni signos)","所选语言国名：{0}个字符（不含空格和标点）"],["현재 언어 이름의 첫 글자: “{0}”","First character in selected language: “{0}”","選択言語の最初の文字：'{0}'","Primera letra en el idioma seleccionado: “{0}”","所选语言国名首字：“{0}”"],["주변 국가 이름","Neighboring countries","周辺国名","Países vecinos","邻国名称"],["수도 첫 글자","Capital initial","首都の最初の文字","Inicial de la capital","首都首字母"],["수도","Capital","首都","Capital","首都"],["나라 이름 글자 수","Country name length","国名の文字数","Longitud del nombre","国名长度"],["나라 이름 첫 글자","Country name initial","国名の最初の文字","Inicial del país","国名首字"],["정보 없음","Not available","情報なし","Sin datos","暂无信息"],["{0}개","{0}","{0}件","{0}","{0}题"],["예: 대한민국 또는 South Korea","e.g. South Korea","例：韓国 / South Korea","Ej.: Corea del Sur","例如：韩国"],["예: 서울 또는 Seoul","e.g. Seoul","例：Seoul（韓国語・英語で回答）","Ej.: Seoul (inglés o coreano)","例如：Seoul（英语或韩语作答）"],["국기","Flag","国旗","Bandera","国旗"],["지도 데이터: Natural Earth 기반 GeoJSON · 지도 라이브러리: Leaflet · 국가 정보:","Map data: Natural Earth GeoJSON · Library: Leaflet · Country data:","地図データ：Natural Earth GeoJSON · ライブラリ：Leaflet · 国情報：","Mapa: Natural Earth GeoJSON · Biblioteca: Leaflet · Datos de países:","地图数据：Natural Earth GeoJSON · 地图库：Leaflet · 国家数据："]];
+const LOCALES=['ko','en','ja','es','zh'];
+const translations=new Map(TRANSLATIONS.map(r=>[r[0],r]));
+const savedLanguage=()=>{try{return localStorage.getItem('geoquiz.language')}catch{return null}};
+const browserLanguage=(navigator.language||'ko').toLowerCase().split('-')[0];
+let language=LOCALES.includes(savedLanguage())?savedLanguage():(LOCALES.includes(browserLanguage)?browserLanguage:'en');
+const regionFormatters=new Map();
+function T(key,...args){const row=translations.get(key);return (row?.[LOCALES.indexOf(language)]||key).replace(/\{(\d+)\}/g,(m,i)=>args[Number(i)]===undefined?m:String(args[Number(i)])).replace(/\\n/g,'\n');}
+function displayName(f,locale=language){
+ if(locale==='ko')return getKorean(f);
+ if(locale==='en')return getName(f);
+ const code=getCountryMeta(f).code2;
+ if(code&&/^[A-Z]{2}$/i.test(code)){
+  try{if(!regionFormatters.has(locale))regionFormatters.set(locale,new Intl.DisplayNames([locale],{type:'region',fallback:'none'}));
+   return regionFormatters.get(locale).of(code.toUpperCase())||getName(f)}catch{}
+ }
+ return getName(f);
+}
+let feedbackRender=()=>T('지도가 준비되면 문제가 시작됩니다.'),statusRender=()=>T('지도를 불러오는 중...');
+function showFeedback(render){feedbackRender=render;$('feedback').textContent=render()}
+function showStatus(render){statusRender=render;$('mapStatus').textContent=render()}
+function renderWrong(){
+ $('wrongCount').textContent=T('{0}개',wrong.size);
+ $('wrongList').textContent=[...wrong.values()].map(f=>displayName(f)).join(' · ')||T('아직 틀린 나라가 없습니다.');
+}
+function renderLearn(){if(!current)return;$('learnName').textContent=displayName(current);$('learnContinent').textContent=T(regionNames[getContinent(current)]||getContinent(current));$('capital').textContent=capitalLabels(current)}
+function applyLanguage(){
+ document.documentElement.lang=language==='zh'?'zh-Hans':language;
+ $('language').value=language;
+ document.querySelectorAll('[data-i18n]').forEach(el=>{const row=TRANSLATIONS[Number(el.dataset.i18n)];if(row)el.textContent=T(row[0])});
+ $('answer').placeholder=T('예: 대한민국 또는 South Korea');$('capitalAnswer').placeholder=T('예: 서울 또는 Seoul');$('flag').alt=T('국기');
+ $('mapStatus').textContent=statusRender();$('feedback').textContent=feedbackRender();
+ updateStats();renderWrong();updateHintButton();
+ if(current&&$('mode').value==='learn')renderLearn();
+ if(current&&hintStage)renderHints();
+}
+$('language').addEventListener('change',()=>{language=$('language').value;try{localStorage.setItem('geoquiz.language',language)}catch{}applyLanguage()});
+
+function norm(s){return String(s||'').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').replace(/[^\p{L}\p{N}\p{M}]/gu,'')}
+function getName(f){return f.properties.ADMIN||f.properties.name||f.properties.NAME||'이름 없음'}
+function getCode(f){return f.properties.ISO_A3||f.properties['ISO3166-1-Alpha-3']||f.properties.iso_a3||''}
+function getCountryMeta(f){return metadata[getCode(f)]||metadataByName[norm(getName(f))]||{}}
+const koreanAliasesByCode={
+ KOR:['대한민국','한국','남한'],PRK:['북한','조선','조선민주주의인민공화국'],
+ AUS:['호주','오스트레일리아'],USA:['미국','미합중국'],GBR:['영국','영국 연합왕국'],
+ TUR:['튀르키예','터키'],CZE:['체코','체코공화국'],MMR:['미얀마','버마'],
+ SWZ:['에스와티니','스와질란드'],TLS:['동티모르','티모르레스테'],
+ COD:['콩고민주공화국','민주콩고'],COG:['콩고공화국','콩고'],
+ CIV:['코트디부아르','아이보리코스트'],VAT:['바티칸','바티칸시국'],
+ ARE:['아랍에미리트','아랍에미레이트'],MKD:['북마케도니아','마케도니아'],
+ CPV:['카보베르데','카보베르드'],BIH:['보스니아헤르체고비나','보스니아 헤르체고비나'],
+ LKA:['스리랑카','실론'],NZL:['뉴질랜드'],PSE:['팔레스타인'],TWN:['대만','타이완']
+};
+function acceptedNames(f){const ko=getKorean(f),m=getCountryMeta(f);return new Set([ko,getName(f),m.korean,m.name,...(aliases[ko]||[]),...(koreanAliasesByCode[getCode(f)]||[]),...LOCALES.map(l=>displayName(f,l))].map(norm).filter(Boolean))}
+
+function isDual(){return $('mode').value==='dual'}
+function eligibleQuestion(f){return !isDual()||(getCountryMeta(f).capital||[]).length>0}
+function acceptedCapitals(f){
+ const m=getCountryMeta(f);
+ return new Set([...(m.capital||[]),...(m.capitalKorean||[]),...(m.capitalAliases||[])].map(norm).filter(Boolean));
+}
+function capitalLabel(f,index){
+ const m=getCountryMeta(f),en=m.capital?.[index]||'',ko=m.capitalKorean?.[index];
+ return language==='ko'&&ko&&norm(ko)!==norm(en)?`${ko} (${en})`:en||ko||T("정보 없음");
+}
+function capitalLabels(f){const m=getCountryMeta(f);return (m.capital||[]).map((_,i)=>capitalLabel(f,i)).join(' · ')||T('정보 없음')}
+function gradeDualQuestion(f,country,capital){
+ const c=norm(country),a=norm(capital);
+ const nationCorrect=Boolean(c)&&acceptedNames(f).has(c),capitalCorrect=Boolean(a)&&acceptedCapitals(f).has(a);
+ return {nationCorrect,capitalCorrect,points:Number(nationCorrect)+Number(capitalCorrect)};
+}
+function getContinent(f){const m=metadata[getCode(f)]||{};return f.properties.CONTINENT||f.properties.continent||(m.region==='Americas'?(m.subregion==='South America'?'South America':'North America'):m.region)||''}
+function getKorean(f){
+ const n=getName(f);
+ const known={'South Korea':'대한민국','North Korea':'북한','United States of America':'미국','United States':'미국','United Kingdom':'영국','Russia':'러시아','China':'중국','Japan':'일본','France':'프랑스','Germany':'독일','Italy':'이탈리아','Spain':'스페인','Canada':'캐나다','Mexico':'멕시코','Brazil':'브라질','Australia':'오스트레일리아','India':'인도','Indonesia':'인도네시아','Saudi Arabia':'사우디아라비아','Türkiye':'튀르키예','Turkey':'튀르키예','Iran':'이란','Iraq':'이라크','Ukraine':'우크라이나','Poland':'폴란드','Sweden':'스웨덴','Norway':'노르웨이','Finland':'핀란드','Switzerland':'스위스','Netherlands':'네덜란드','Belgium':'벨기에','Portugal':'포르투갈','Greece':'그리스','Egypt':'이집트','South Africa':'남아프리카공화국','Nigeria':'나이지리아','Kenya':'케냐','Ethiopia':'에티오피아','Morocco':'모로코','Argentina':'아르헨티나','Chile':'칠레','Peru':'페루','Colombia':'콜롬비아','New Zealand':'뉴질랜드','Pakistan':'파키스탄','Thailand':'태국','Malaysia':'말레이시아','Philippines':'필리핀','Singapore':'싱가포르','Mongolia':'몽골','Nepal':'네팔','Bangladesh':'방글라데시','Afghanistan':'아프가니스탄','Cuba':'쿠바','Iceland':'아이슬란드','Ireland':'아일랜드','Austria':'오스트리아','Denmark':'덴마크','Romania':'루마니아','Hungary':'헝가리','Czechia':'체코','Croatia':'크로아티아','Serbia':'세르비아','Bulgaria':'불가리아','Algeria':'알제리','Tunisia':'튀니지','Ghana':'가나','Uganda':'우간다','Madagascar':'마다가스카르','Qatar':'카타르','United Arab Emirates':'아랍에미리트','Oman':'오만','Yemen':'예멘','Jordan':'요르단','Lebanon':'레바논','Kazakhstan':'카자흐스탄','Uzbekistan':'우즈베키스탄','Turkmenistan':'투르크메니스탄','Kyrgyzstan':'키르기스스탄','Tajikistan':'타지키스탄','Cambodia':'캄보디아','Laos':'라오스','Myanmar':'미얀마','Sri Lanka':'스리랑카','Taiwan':'대만','Papua New Guinea':'파푸아뉴기니','Fiji':'피지','Bolivia':'볼리비아','Ecuador':'에콰도르','Uruguay':'우루과이','Paraguay':'파라과이','Venezuela':'베네수엘라','Guatemala':'과테말라','Panama':'파나마','Costa Rica':'코스타리카','Honduras':'온두라스','Nicaragua':'니카라과','El Salvador':'엘살바도르','Dominican Republic':'도미니카공화국','Haiti':'아이티','Jamaica':'자메이카','Belarus':'벨라루스','Lithuania':'리투아니아','Latvia':'라트비아','Estonia':'에스토니아','Slovakia':'슬로바키아','Slovenia':'슬로베니아','Albania':'알바니아','Bosnia and Herzegovina':'보스니아 헤르체고비나','Montenegro':'몬테네그로','North Macedonia':'북마케도니아','Luxembourg':'룩셈부르크','Malta':'몰타','Cyprus':'키프로스','Georgia':'조지아','Armenia':'아르메니아','Azerbaijan':'아제르바이잔','Senegal':'세네갈','Mali':'말리','Niger':'니제르','Chad':'차드','Sudan':'수단','South Sudan':'남수단','Somalia':'소말리아','Democratic Republic of the Congo':'콩고민주공화국','Republic of the Congo':'콩고공화국','Angola':'앙골라','Zambia':'잠비아','Zimbabwe':'짐바브웨','Botswana':'보츠와나','Namibia':'나미비아','Mozambique':'모잠비크','Rwanda':'르완다','Burundi':'부룬디','Cameroon':'카메룬','Gabon':'가봉','Mauritania':'모리타니','Libya':'리비아','Western Sahara':'서사하라','Eswatini':'에스와티니','Lesotho':'레소토','The Gambia':'감비아','Guinea':'기니','Guinea-Bissau':'기니비사우','Sierra Leone':'시에라리온','Liberia':'라이베리아','Togo':'토고','Benin':'베냉','Burkina Faso':'부르키나파소','Côte d’Ivoire':'코트디부아르','Ivory Coast':'코트디부아르','Central African Republic':'중앙아프리카공화국','Equatorial Guinea':'적도기니','Eritrea':'에리트레아','Djibouti':'지부티','Comoros':'코모로','Mauritius':'모리셔스','Seychelles':'세이셸','Sao Tome and Principe':'상투메 프린시페','Cabo Verde':'카보베르데','Maldives':'몰디브','Bhutan':'부탄','Brunei':'브루나이','Timor-Leste':'동티모르','Kuwait':'쿠웨이트','Bahrain':'바레인','Israel':'이스라엘','Palestine':'팔레스타인','Syria':'시리아','Iraq':'이라크','Korea':'대한민국','The Bahamas':'바하마','Trinidad and Tobago':'트리니다드 토바고','Barbados':'바베이도스','Belize':'벨리즈','Guyana':'가이아나','Suriname':'수리남','French Guiana':'프랑스령 기아나','Papua New Guinea':'파푸아뉴기니','Solomon Islands':'솔로몬 제도','Vanuatu':'바누아투','Samoa':'사모아','Tonga':'통가','Kiribati':'키리바시','Micronesia':'미크로네시아','Marshall Islands':'마셜 제도','Palau':'팔라우','Nauru':'나우루','Tuvalu':'투발루'};
+ return known[n]||getCountryMeta(f).korean||n;
+}
+function matchesRegion(f,r){if(r==='모든 나라')return true;return regionNames[getContinent(f)]===r}
+function clearLayers(){layers.forEach(l=>map.removeLayer(l));layers=[];hintMapLayers.clear()}
+function nearbyCountries(target){
+ const tm=metadata[getCode(target)]||{};
+ const land=new Set(tm.borders||[]);
+ const adjacent=countries.filter(f=>f!==target&&land.has(getCode(f)));
+ if(adjacent.length)return adjacent;
+ const center=f=>{const ll=metadata[getCode(f)]?.latlng;return ll?.length===2?turf.point([ll[1],ll[0]]):turf.center(f)};
+ const origin=center(target);
+ return countries.filter(f=>f!==target).map(f=>({f,d:turf.distance(origin,center(f),{units:'kilometers'})})).filter(x=>x.d<700).sort((a,b)=>a.d-b.d).slice(0,8).map(x=>x.f);
+}
+function draw(){
+ clearLayers(); clickLayers.forEach(l=>map.removeLayer(l)); clickLayers=[];
+ if(!current)return;
+ if($('mode').value==='click'){ drawClickableWorld(); return; }
+ if($('mode').value==='learn'){ drawLearnMap(); return; }
+ const target= current;
+ const targetFeature=target;
+ const nearby=nearbyCountries(target);questionNeighbours=nearby;
+ const display=[target,...nearby];
+ display.forEach(f=>{
+  const isTarget=f===target;
+  const layer=L.geoJSON(f,{style:{color:isTarget?'#234d91':'#718096',weight:isTarget?2.8:1.2,fillColor:isTarget?'#9bb9e8':'#dce5ef',fillOpacity:isTarget?.68:.8}});
+  layer.addTo(map);layers.push(layer);if(!isTarget)hintMapLayers.set(f,layer);
+ });
+ const group=L.featureGroup(layers);map.fitBounds(group.getBounds(),{padding:[25,25],maxZoom:6});
+ showStatus(()=>T("정답 국가 + 주변 {0}개국",nearby.length));
+}
+
+function drawLearnMap(){
+ const target=current;
+ const nearby=nearbyCountries(target);
+ const list=[target,...nearby];
+ list.forEach(f=>{
+  const isTarget=f===target;
+  const layer=L.geoJSON(f,{style:{color:isTarget?'#234d91':'#718096',weight:isTarget?2.8:1.2,fillColor:isTarget?'#9bb9e8':'#dce5ef',fillOpacity:isTarget?.68:.8}}).addTo(map);
+  layers.push(layer);
+ });
+ map.fitBounds(L.featureGroup(layers).getBounds(),{padding:[25,25],maxZoom:6});
+ showStatus(()=>T("국기와 수도를 확인하세요"));
+}
+function drawClickableWorld(){
+ const selected=$('region').value;
+ countries.forEach(f=>{
+  if(!matchesRegion(f,selected))return;
+  const layer=L.geoJSON(f,{style:{color:'#718096',weight:.8,fillColor:'#dce5ef',fillOpacity:.8}});
+  layer.on('mouseover',()=>layer.setStyle({fillColor:'#a9c5ed'}));
+  layer.on('mouseout',()=>layer.setStyle({fillColor:'#dce5ef'}));
+  layer.on('click',()=>{
+   if(answered)return;
+   count++;$('count').textContent=count;
+   if(f===current){score++;answered=true;showFeedback(()=>T("정답입니다! {0}의 위치를 정확히 찾았어요.",displayName(current)));}
+   else {addWrong(current);showFeedback(()=>T("아쉽습니다. 선택한 곳은 {0}입니다. 다시 시도해 보세요.",displayName(f)));}
+   updateStats();
+  });
+  layer.addTo(map);clickLayers.push(layer);
+ });
+ map.setView([20,0],2);
+ showStatus(()=>T("정답 국가의 위치를 지도에서 클릭하세요"));
+}
+function updateStats(){
+ const dual=isDual(),max=count*(dual?2:1);
+ $('score').textContent=dual?(count?`${score}/${max}`:'0'):score;$('count').textContent=count;
+ $('scoreLabel').textContent=dual?T("누적 점수"):T('정답');
+ $('countLabel').textContent=dual?T("완료 문제"):T('도전 횟수');
+ $('percentLabel').textContent=dual?T("득점률"):T('정답률');
+ $('percent').textContent=(max?Math.round(score/max*100):0)+'%';
+ $('progressbar').style.width=(max?score/max*100:0)+'%';
+}
+function addWrong(f){
+ const key=getName(f);wrong.set(key,f);renderWrong();
+}
+function updateModeUI(){
+ const mode=$('mode').value;
+ $('answerArea').style.display=mode==='click'?'none':'block';
+ $('capitalAnswerArea').hidden=mode!=='dual';
+ $('learnCard').style.display=mode==='learn'?'block':'none';
+ $('hint').style.display=(mode==='outline'||mode==='dual')?'block':'none';
+ $('gameActions').style.gridTemplateColumns=(mode==='outline'||mode==='dual')?'1fr 1fr':'1fr';
+ updateStats();
+}
+
+function newQuestion(){
+ const r=$('region').value;
+ let pool=(reviewMode&&reviewQueue.length?reviewQueue:countries.filter(f=>matchesRegion(f,r)&&getKorean(f)!=='이름 없음')).filter(eligibleQuestion);
+ if(!pool.length){showFeedback(()=>T("이 범위의 국가 데이터를 찾지 못했습니다."));return}
+ let next=pool[Math.floor(Math.random()*pool.length)];
+ if(pool.length>1&&next===current)next=pool[(pool.indexOf(next)+1)%pool.length];
+ current=next;answered=false;$('answer').value='';$('capitalAnswer').value='';$('answer').disabled=false;$('capitalAnswer').disabled=false;$('check').disabled=false;resetHints();
+ showFeedback(()=>$('mode').value==='click'?T("지도에서 {0}의 위치를 클릭하세요.",displayName(current)):isDual()?T("파란색 나라의 이름과 수도를 입력해 보세요. 각 1점입니다."):T("지도를 보고 나라 이름을 입력해 보세요."));
+ updateModeUI();
+ if($('mode').value==='learn'){
+  const m=getCountryMeta(current);
+  $('flagEmoji').textContent=m.flag||'';$('flagEmoji').style.display='inline';$('flag').style.display='none';
+  $('flag').onload=()=>{$('flag').style.display='inline';$('flagEmoji').style.display='none'};
+  $('flag').onerror=()=>{$('flag').style.display='none';$('flagEmoji').style.display='inline'};
+  if(m.code2)$('flag').src='https://flagcdn.com/w160/'+m.code2.toLowerCase()+'.png';else $('flag').removeAttribute('src');
+  renderLearn();
+ }
+ draw();if($('mode').value!=='click')$('answer').focus();
+}
+function check(){
+ if(!current||answered||$('mode').value==='click')return;
+ if(isDual()){
+  const country=$('answer').value.trim(),capital=$('capitalAnswer').value.trim();
+  if(!norm(country)&&!norm(capital)){showFeedback(()=>T("나라 이름이나 수도 중 하나 이상 입력해 주세요."));return}
+  const result=gradeDualQuestion(current,country,capital);
+  count++;score+=result.points;answered=true;
+  if(result.points<2)addWrong(current);
+  showFeedback(()=>{const good=T("정답입니다"), bad=T("오답 · 정답: {0}",'');return T("이번 문제: {0}/2점\\n나라 이름: {1}\\n수도: {2}",result.points,result.nationCorrect?good:bad+displayName(current),result.capitalCorrect?good:bad+capitalLabels(current))});
+  $('answer').disabled=true;$('capitalAnswer').disabled=true;$('check').disabled=true;
+  updateHintButton();updateStats();return;
+ }
+ const val=norm($('answer').value.trim());
+ if(!val){showFeedback(()=>T("나라 이름을 먼저 입력해 주세요."));return}
+ const ko=getKorean(current),en=getName(current);
+ const accepted=acceptedNames(current);
+ count++;
+ if(accepted.has(val)){
+  score++;showFeedback(()=>T("정답입니다! {0}",(language==='ko'?`${ko} (${en})`:displayName(current))));answered=true;updateHintButton();
+ }else{
+  addWrong(current);
+  showFeedback(()=>T("아쉽지만 정답이 아닙니다. 다시 생각해 보세요."));
+ }
+ updateStats();
+}
+
+$('check').onclick=check;$('answer').addEventListener('keydown',e=>{if(e.key==='Enter'){if(isDual())$('capitalAnswer').focus();else check()}});$('capitalAnswer').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+$('next').onclick=()=>{reviewMode=false;newQuestion()};
+$('region').onchange=()=>{reviewMode=false;score=0;count=0;updateStats();newQuestion()};
+$('mode').onchange=()=>{const next=$('mode').value;reviewMode=false;if(lastMode==='dual'||next==='dual'){score=0;count=0}lastMode=next;updateModeUI();newQuestion()};
+$('difficulty').onchange=()=>{if(current)showFeedback(()=>T("난이도가 변경되었습니다. 주변국 힌트 개수에 적용됩니다."))};
+function updateHintButton(){
+ const btn=$('hint');
+ btn.disabled=answered||hintStage>=HINT_MAX||!current;
+ btn.textContent=hintStage>=HINT_MAX?T("힌트 모두 공개"):hintStage===0?T('힌트 보기 (0/4)'):T("다음 힌트 ({0}/{1})",hintStage,HINT_MAX);
+}
+function resetHints(){
+ hintStage=0;questionNeighbours=[];
+ $('hintList').replaceChildren();$('hintPanel').hidden=true;
+ updateHintButton();
+}
+function neighbourHint(){
+ const limits={easy:5,normal:3,hard:1};
+ const list=questionNeighbours.slice(0,limits[$('difficulty').value]||3);
+ if(!list.length){
+  const continent=regionNames[getContinent(current)]||getContinent(current);
+  return T("지도에 표시된 가까운 국가가 없습니다.")+(continent?' '+T("지역: {0}",T(continent)):'');
+ }
+ list.forEach(f=>{
+  const layer=hintMapLayers.get(f);
+  if(layer){
+   const label=document.createElement('span');label.textContent=displayName(f);
+   layer.bindTooltip(label,{permanent:true,direction:'center',className:'hint-country-label',opacity:.95});
+  }
+ });
+ return list.map(displayName).join(' · ');
+}
+function capitalHint(){
+ const capitals=getCountryMeta(current).capital||[];
+ if(!capitals.length){
+  const subregions={'Eastern Asia':'동아시아','South-Eastern Asia':'동남아시아','Southern Asia':'남아시아','Central Asia':'중앙아시아','Western Asia':'서아시아','Northern Europe':'북유럽','Western Europe':'서유럽','Eastern Europe':'동유럽','Southern Europe':'남유럽','Northern Africa':'북아프리카','Western Africa':'서아프리카','Middle Africa':'중앙아프리카','Eastern Africa':'동아프리카','Southern Africa':'남부 아프리카','Central America':'중앙아메리카','Caribbean':'카리브해','South America':'남아메리카','North America':'북아메리카','Australia and New Zealand':'오스트레일리아·뉴질랜드','Melanesia':'멜라네시아','Micronesia':'미크로네시아','Polynesia':'폴리네시아'};
+  const meta=getCountryMeta(current),region=subregions[meta.subregion]||regionNames[getContinent(current)]||meta.subregion;
+  return region?T("등록된 수도가 없어 지역 힌트 제공: {0}",(language==='ko'?region:(meta.subregion||getContinent(current)))):T("등록된 수도 정보가 없습니다.");
+ }
+ const accepted=acceptedNames(current),m=getCountryMeta(current);
+ const safe=capitals.map((c,i)=>({c,i,ko:m.capitalKorean?.[i]})).filter(({c,ko})=>!accepted.has(norm(c))&&!accepted.has(norm(c).replace(/city$/,''))&&!accepted.has(norm(ko))&&!accepted.has(norm(ko).replace(/시티$|시$/,'')));
+ return safe.length?safe.map(({i})=>capitalLabel(current,i)).join(' · '):T("수도 이름과 국가명이 같거나 수도 이름에 국가명이 포함됩니다.");
+}
+function capitalInitialHint(){
+ const m=getCountryMeta(current),ko=m.capitalKorean?.[0],en=m.capital?.[0];
+ if(ko&&language==='ko'){const letters=ko.match(/[가-힣]/g);if(letters?.length)return '수도의 한글 첫 글자: “'+letters[0]+'”';}
+ return en?T("수도의 영어 첫 글자: “{0}”",en[0]):T("수도 정보가 없습니다.");
+}
+function lengthHint(){
+ if(language!=='ko')return T("현재 언어 이름 {0}글자 (공백 제외)",[...norm(displayName(current))].length);
+ const n=getKorean(current);
+ const standard=(n.match(/[가-힣]/g)||[]).length;
+ if(!standard)return `영문 표기 ${norm(getName(current)).length}글자 (공백 제외)`;
+ const counts=[...new Set([...acceptedNames(current)].filter(x=>/^[가-힣]+$/.test(x)).map(x=>x.length))].filter(x=>x!==standard).sort((a,b)=>a-b);
+ return `한글 기본 표기 ${standard}글자 (공백 제외)`+(counts.length?` · 통용 표기는 ${counts.join(' 또는 ')}글자도 인정`:'');
+}
+function firstLetterHint(){
+ if(language!=='ko')return T("현재 언어 이름의 첫 글자: “{0}”",[...displayName(current)][0]);
+ const n=getKorean(current);
+ const letters=n.match(/[가-힣]/g);
+ return letters?.length?`기본 한글 표기의 첫 글자: “${letters[0]}”`:`영문 이름의 첫 글자: “${getName(current)[0]}”`;
+}
+function hintSteps(){return [[T("주변 국가 이름"),neighbourHint],isDual()?[T("수도 첫 글자"),capitalInitialHint]:[T("수도"),capitalHint],[T("나라 이름 글자 수"),lengthHint],[T("나라 이름 첫 글자"),firstLetterHint]]}
+function revealHint(){
+ if(!current||answered||hintStage>=HINT_MAX||!['outline','dual'].includes($('mode').value))return;
+ hintStage++;renderHints();updateHintButton();
+}
+function renderHints(){
+ const steps=hintSteps();$('hintList').replaceChildren();$('hintPanel').hidden=hintStage===0;
+ for(let i=0;i<hintStage;i++){
+ const [title,getValue]=steps[i];const value=getValue();
+ const li=document.createElement('li'),step=document.createElement('span'),content=document.createElement('div'),strong=document.createElement('strong');
+ step.className='hint-step';step.textContent=i+1;
+ strong.textContent=title+': ';content.append(strong,document.createTextNode(value));
+ li.append(step,content);$('hintList').appendChild(li);$('hintPanel').hidden=false;
+ }
+
+}
+$('hint').onclick=revealHint;
+$('review').onclick=()=>{
+ reviewQueue=[...wrong.values()].filter(f=>matchesRegion(f,$('region').value)&&eligibleQuestion(f));
+ if(!reviewQueue.length){showFeedback(()=>T("현재 범위에 다시 풀 오답이 없습니다."));return}
+ reviewMode=true;newQuestion();showFeedback(()=>T("오답 노트에서 문제를 가져왔습니다."));
+};
+applyLanguage();
+fetch('https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson')
+.then(r=>{if(!r.ok)throw new Error('지도 데이터를 가져오지 못했습니다.');return r.json()})
+.then(async data=>{
+ countries=data.features.filter(f=>f.geometry&&getName(f)!=='Antarctica');
+ L.geoJSON(data,{pane:'baseCountries',interactive:false,style:{color:'#b8c7d2',weight:.55,fillColor:'#f1f3f2',fillOpacity:.95}}).addTo(map);
+ try{
+  const res=await fetch('countries-meta.json');
+  if(res.ok){metadata=await res.json();metadataByName=Object.fromEntries(Object.values(metadata).filter(m=>m.name).map(m=>[norm(m.name),m]));}
+ }catch(e){console.warn('국기/수도 정보 일부를 불러오지 못했습니다.',e)}
+ showStatus(()=>T("준비 완료"));newQuestion();
+})
+.catch(err=>{showStatus(()=>T("불러오기 실패"));showFeedback(()=>T("지도 데이터를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요."));console.error(err)});
+</script>
+</body></html>
