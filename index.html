@@ -18,9 +18,6 @@ nav{scrollbar-width:thin}nav button{font-size:14px}nav{gap:19px}#map.pick path[d
 #bestRecord{margin-top:7px;text-align:center;font-size:12px}
 #special:empty{display:none}
 #map .pending-choice{fill:#ef9066!important;stroke:#a14b29!important;stroke-width:2px!important}
-#map .small-marker{cursor:pointer;stroke:#466780;stroke-width:1.3;vector-effect:non-scaling-stroke;fill:#fff;pointer-events:all}
-#map .small-marker.pending-choice{fill:#ef9066!important;stroke:#a14b29!important}
-#map .small-marker:hover{fill:#b7d5ff}
 @media(max-width:750px){
  #modes{display:none}
  .mode-mobile{display:flex;gap:10px;align-items:center;padding:7px 0}
@@ -172,7 +169,6 @@ modeLabel|게임 모드|Game mode|ゲームモード|Modo de juego|游戏模式
 pickNone|지도를 터치해 국가를 선택하세요.|Tap a country to select it.|地図で国を選んでください。|Toca un país para seleccionarlo.|点击地图选择国家。
 pickReady|선택 완료 · 확인하거나 다시 선택하세요.|Selected · confirm or choose again.|選択済み・確認または選び直し。|Seleccionado · confirma o elige otro.|已选择 · 确认或重新选择。
 pickConfirm|선택 확인|Confirm selection|選択を確認|Confirmar selección|确认选择
-smallHelp|작은 원은 소국입니다. 겹치면 확대하세요.|Small dots mark tiny countries. Zoom in if they overlap.|小さな円は小国です。重なったら拡大。|Los puntos señalan países pequeños. Amplía si se superponen.|小圆点表示小国，重叠时请放大。
 partial|부분 정답입니다!|Partly correct!|部分正解！|¡Parcialmente correcto!|部分正确！
 fullRight|완전 정답|Fully correct|完全正解|Aciertos completos|完全正确
 revealed|100% 공개|100% revealed|100% 公開|100% revelado|已显示100%
@@ -279,7 +275,7 @@ function render(){
  hide('levelWrap',!(mode==='shape'||dual));$('region').disabled=play==='daily';$('play').disabled=learn;
  put('restart','↻ '+t(review?'exit':'reset'));$('restart').title=t(review?'exit':'reset');put('mapTitle',t(real||!puzzle?'map':level==='extreme'&&['shape','dual'].includes(mode)?'rotate':mode));
  put('mark',over?t('done'):done?t('pts')+' +'+score(result.filter(Boolean).length*(1-stage*.2)):learn?t('learn'):play==='daily'&&!review?Math.min(10,n+!done)+' / 10':t('pts')+' +'+score(countPts()*(1-stage*.2)));
- put('mapNote',t(puzzle&&!real?mode==='near'?'border':'isolated':'pan')+(pick&&!done?' · '+t('smallHelp'):''));hide('toggle',!done||!puzzle||blocked);put('toggle',t(real?'back':'map'));
+ put('mapNote',t(puzzle&&!real?mode==='near'?'border':'isolated':'pan'));hide('toggle',!done||!puzzle||blocked);put('toggle',t(real?'back':'map'));
  $('stats').innerHTML=[['pts',points],[dual?'fullRight':'right',hits+'/'+n],['streak',streak]].map(([k,v])=>'<div><b>'+v+'</b><small>'+t(k)+'</small></div>').join('');
  hide('stats',learn);hide('bestRecord',learn);put('bestRecord',t('best')+' · '+best);clock();
  put('question',!q?t('empty'):over?t('done'):waiting?t('time'):learn||pick?nameOf(q):dual?t('ask2'):t('ask'));
@@ -308,7 +304,7 @@ function build(){
  }}
 build();
 function combine(keys){return [0,1,2,3].map(i=>(i<2?Math.min:Math.max)(...keys.map(k=>bounds[k][i])))}
-function setView(){let g=$('earth');if(!g)return;g.setAttribute('transform',`translate(${W/2} ${H/2}) scale(${Z}) translate(${-X} ${-Y})`);for(let e of g.querySelectorAll('[data-size]'))e.setAttribute(e.tagName==='circle'?'r':'font-size',e.dataset.size/Z);for(const e of g.querySelectorAll('.small-marker')){const k=e.dataset.code,b=bounds[k],size=Math.max(b[2]-b[0],b[3]-b[1]),small=(size<1.5||['KIR','TUV','FSM','MHL','MDV','SYC','PLW','TON','VUT','ATG','KNA','VCT'].includes(k))&&size*Z<11;e.style.display=small?'':'none';e.setAttribute('r',4.5/Z)}}
+function setView(){let g=$('earth');if(!g)return;g.setAttribute('transform',`translate(${W/2} ${H/2}) scale(${Z}) translate(${-X} ${-Y})`);for(let e of g.querySelectorAll('[data-size]'))e.setAttribute(e.tagName==='circle'?'r':'font-size',e.dataset.size/Z)}
 function zoom(f,x=W/2,y=H/2){let z=Math.max(minZ,Math.min(maxZ,Z*f));X+=(x-W/2)*(1/Z-1/z);Y+=(y-H/2)*(1/Z-1/z);Z=z;setView()}
 function draw(){
  resetMapGesture();
@@ -335,7 +331,6 @@ function draw(){
  if(pick){
  const keys=ids.filter(eligible);
  if(area!=='all'&&keys.length)box=combine(keys);
- html+='<g class="micro-markers">'+keys.map(k=>'<circle class="small-marker" data-code="'+k+'" cx="'+dots[k][0]+'" cy="'+dots[k][1]+'" r="1"/>').join('')+'</g>';
  }
  }
  svg.innerHTML='<g id="earth">'+html+'</g>';
