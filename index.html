@@ -9,17 +9,42 @@ nav{scrollbar-width:thin}nav button{font-size:14px}nav{gap:19px}#map.pick path[d
 /* Touch-friendly map controls. Keep page scrolling available outside the map. */
 #map,#map *{touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #zoom button{touch-action:manipulation}
-@media(pointer:coarse){#zoom button{width:44px;height:44px;font-size:22px}#zoom{gap:6px}}
+@media(pointer:coarse){#zoom button{width:30px;height:30px;font-size:18px}#zoom{gap:4px;top:9px;left:9px}}
+/* Compact mobile mode menu, prompt, and map confirmation. */
+.mode-mobile,.mobile-prompt{display:none}
+#pickControls{display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+#pickControls span{flex:1;min-width:0;font-size:13px;color:var(--muted)}
+#pickControls button{width:auto;flex:none;padding:9px 12px;font-size:13px}
+#bestRecord{margin-top:7px;text-align:center;font-size:12px}
+#special:empty{display:none}
+#map .pending-choice{fill:#ef9066!important;stroke:#a14b29!important;stroke-width:2px!important}
+#map .small-marker{cursor:pointer;stroke:#466780;stroke-width:1.3;vector-effect:non-scaling-stroke;fill:#fff;pointer-events:all}
+#map .small-marker.pending-choice{fill:#ef9066!important;stroke:#a14b29!important}
+#map .small-marker:hover{fill:#b7d5ff}
+@media(max-width:750px){
+ #modes{display:none}
+ .mode-mobile{display:flex;gap:10px;align-items:center;padding:7px 0}
+ .mode-mobile span{font-size:13px;color:var(--muted);white-space:nowrap}
+ .mode-mobile select{flex:1;min-width:0;padding:8px 10px;font-size:15px}
+ .mobile-prompt{display:grid;padding:8px 12px 10px;gap:3px;border-top:1px solid var(--line)}
+ .mobile-prompt strong{font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+ .mobile-prompt span{font-size:12px;color:var(--muted)}
+ .side #question,.side #desc{display:none}
+ .side #bestRecord{margin-bottom:10px}
+ .side #special{margin-bottom:8px}
+ #pickControls{padding:8px 10px}
+ #mapNote{overflow-wrap:anywhere}
+}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6744341931904177"
      crossorigin="anonymous"></script>
 </head>
 <body>
 <header><div class="wrap"><svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="#69e2cb" stroke-width="2.3"><circle cx="20" cy="20" r="17"/><ellipse cx="20" cy="20" rx="8" ry="17" transform="rotate(28 20 20)"/><path d="M5 12Q17 24 35 28M9 6Q21 17 37 19M3 21Q17 32 30 34"/></svg><h1>Geo<span>Quiz</span></h1><button id="help" aria-label="Help">?</button><select id="lang" aria-label="Language"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="es">Español</option><option value="zh">简体中文</option></select></div></header>
-<div class="bar"><div class="wrap"><nav id="modes"></nav></div></div>
+<div class="bar"><div class="wrap"><nav id="modes" aria-label="Game modes"></nav><label class="mode-mobile"><span id="modeLabel"></span><select id="modeSelect"></select></label></div></div>
 <main class="wrap"><div class="tools"><label><span id="rLabel"></span><select id="region"></select></label><label id="levelWrap"><span id="lLabel"></span><select id="level"></select></label><label><span id="pLabel"></span><select id="play"></select></label><button id="restart"></button></div>
-<div class="grid"><section class="card"><div class="mhead"><b><i class="dot"></i><span id="mapTitle"></span></b><span id="mark"></span></div><div id="stage"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg><div class="zoom" id="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="fit" aria-label="Reset zoom">⛶</button></div><div id="clues" hidden></div></div><div class="mapfoot muted"><span id="mapNote"></span><button id="toggle"></button></div></section>
-<aside class="card side"><div class="stats" id="stats"></div><div id="special"></div><img id="flag" hidden alt=""><h2 id="question"></h2><p id="desc" class="muted"></p><form id="form"><input id="country" autocomplete="off" spellcheck="false"><input id="capital" autocomplete="off" spellcheck="false"><button class="primary" id="check"></button></form>
+<div class="grid"><section class="card"><div class="mhead"><b><i class="dot"></i><span id="mapTitle"></span></b><span id="mark"></span></div><div class="mobile-prompt"><strong id="mobileQuestion" role="heading" aria-level="2"></strong><span id="mobileDesc"></span></div><div id="stage"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg><div class="zoom" id="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="fit" aria-label="Reset zoom">⛶</button></div><div id="clues" hidden></div></div><div id="pickControls" hidden><span id="pickStatus" role="status"></span><button id="confirmPick" class="primary"></button></div><div class="mapfoot muted"><span id="mapNote"></span><button id="toggle"></button></div></section>
+<aside class="card side"><div class="stats" id="stats"></div><div id="bestRecord" class="muted"></div><div id="special"></div><img id="flag" hidden alt=""><h2 id="question"></h2><p id="desc" class="muted"></p><form id="form"><input id="country" autocomplete="off" spellcheck="false"><input id="capital" autocomplete="off" spellcheck="false"><button class="primary" id="check"></button></form>
 <div id="feedback" role="status" class="note" hidden></div><div class="split"><button id="hint"></button><button id="next"></button></div><ol id="tips"></ol><div class="row review"><b id="mistakes"></b><button id="review"></button></div><div id="wrong" class="muted"></div></aside></div>
 <footer>© GeoQuiz · <a href="https://github.com/datasets/geo-countries">Natural Earth</a> · <a href="https://github.com/mledoze/countries">mledoze/countries</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>) · <a href="https://flagcdn.com">FlagCDN</a></footer></main>
 <dialog id="dialog"><h2 id="how"></h2><div id="rules"></div><button class="primary" id="close"></button></dialog>
@@ -47,12 +72,21 @@ const koreanAliasesByCode={
  CPV:['카보베르데','카보베르드'],BIH:['보스니아헤르체고비나','보스니아 헤르체고비나'],
  LKA:['스리랑카','실론'],NZL:['뉴질랜드'],PSE:['팔레스타인'],TWN:['대만','타이완']
 };
-function norm(s){return String(s||'').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').replace(/[^\p{L}\p{N}\p{M}]/gu,'')}
+function norm(s){return String(s||'').normalize('NFKC').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').replace(/[^\p{L}\p{N}\p{M}]/gu,'')}
 function getKorean(f){
  const n=M[f].name;
  const known={'South Korea':'대한민국','North Korea':'북한','United States of America':'미국','United States':'미국','United Kingdom':'영국','Russia':'러시아','China':'중국','Japan':'일본','France':'프랑스','Germany':'독일','Italy':'이탈리아','Spain':'스페인','Canada':'캐나다','Mexico':'멕시코','Brazil':'브라질','Australia':'오스트레일리아','India':'인도','Indonesia':'인도네시아','Saudi Arabia':'사우디아라비아','Türkiye':'튀르키예','Turkey':'튀르키예','Iran':'이란','Iraq':'이라크','Ukraine':'우크라이나','Poland':'폴란드','Sweden':'스웨덴','Norway':'노르웨이','Finland':'핀란드','Switzerland':'스위스','Netherlands':'네덜란드','Belgium':'벨기에','Portugal':'포르투갈','Greece':'그리스','Egypt':'이집트','South Africa':'남아프리카공화국','Nigeria':'나이지리아','Kenya':'케냐','Ethiopia':'에티오피아','Morocco':'모로코','Argentina':'아르헨티나','Chile':'칠레','Peru':'페루','Colombia':'콜롬비아','New Zealand':'뉴질랜드','Pakistan':'파키스탄','Thailand':'태국','Malaysia':'말레이시아','Philippines':'필리핀','Singapore':'싱가포르','Mongolia':'몽골','Nepal':'네팔','Bangladesh':'방글라데시','Afghanistan':'아프가니스탄','Cuba':'쿠바','Iceland':'아이슬란드','Ireland':'아일랜드','Austria':'오스트리아','Denmark':'덴마크','Romania':'루마니아','Hungary':'헝가리','Czechia':'체코','Croatia':'크로아티아','Serbia':'세르비아','Bulgaria':'불가리아','Algeria':'알제리','Tunisia':'튀니지','Ghana':'가나','Uganda':'우간다','Madagascar':'마다가스카르','Qatar':'카타르','United Arab Emirates':'아랍에미리트','Oman':'오만','Yemen':'예멘','Jordan':'요르단','Lebanon':'레바논','Kazakhstan':'카자흐스탄','Uzbekistan':'우즈베키스탄','Turkmenistan':'투르크메니스탄','Kyrgyzstan':'키르기스스탄','Tajikistan':'타지키스탄','Cambodia':'캄보디아','Laos':'라오스','Myanmar':'미얀마','Sri Lanka':'스리랑카','Taiwan':'대만','Papua New Guinea':'파푸아뉴기니','Fiji':'피지','Bolivia':'볼리비아','Ecuador':'에콰도르','Uruguay':'우루과이','Paraguay':'파라과이','Venezuela':'베네수엘라','Guatemala':'과테말라','Panama':'파나마','Costa Rica':'코스타리카','Honduras':'온두라스','Nicaragua':'니카라과','El Salvador':'엘살바도르','Dominican Republic':'도미니카공화국','Haiti':'아이티','Jamaica':'자메이카','Belarus':'벨라루스','Lithuania':'리투아니아','Latvia':'라트비아','Estonia':'에스토니아','Slovakia':'슬로바키아','Slovenia':'슬로베니아','Albania':'알바니아','Bosnia and Herzegovina':'보스니아 헤르체고비나','Montenegro':'몬테네그로','North Macedonia':'북마케도니아','Luxembourg':'룩셈부르크','Malta':'몰타','Cyprus':'키프로스','Georgia':'조지아','Armenia':'아르메니아','Azerbaijan':'아제르바이잔','Senegal':'세네갈','Mali':'말리','Niger':'니제르','Chad':'차드','Sudan':'수단','South Sudan':'남수단','Somalia':'소말리아','Democratic Republic of the Congo':'콩고민주공화국','Republic of the Congo':'콩고공화국','Angola':'앙골라','Zambia':'잠비아','Zimbabwe':'짐바브웨','Botswana':'보츠와나','Namibia':'나미비아','Mozambique':'모잠비크','Rwanda':'르완다','Burundi':'부룬디','Cameroon':'카메룬','Gabon':'가봉','Mauritania':'모리타니','Libya':'리비아','Western Sahara':'서사하라','Eswatini':'에스와티니','Lesotho':'레소토','The Gambia':'감비아','Guinea':'기니','Guinea-Bissau':'기니비사우','Sierra Leone':'시에라리온','Liberia':'라이베리아','Togo':'토고','Benin':'베냉','Burkina Faso':'부르키나파소','Côte d’Ivoire':'코트디부아르','Ivory Coast':'코트디부아르','Central African Republic':'중앙아프리카공화국','Equatorial Guinea':'적도기니','Eritrea':'에리트레아','Djibouti':'지부티','Comoros':'코모로','Mauritius':'모리셔스','Seychelles':'세이셸','Sao Tome and Principe':'상투메 프린시페','Cabo Verde':'카보베르데','Maldives':'몰디브','Bhutan':'부탄','Brunei':'브루나이','Timor-Leste':'동티모르','Kuwait':'쿠웨이트','Bahrain':'바레인','Israel':'이스라엘','Palestine':'팔레스타인','Syria':'시리아','Iraq':'이라크','Korea':'대한민국','The Bahamas':'바하마','Trinidad and Tobago':'트리니다드 토바고','Barbados':'바베이도스','Belize':'벨리즈','Guyana':'가이아나','Suriname':'수리남','French Guiana':'프랑스령 기아나','Papua New Guinea':'파푸아뉴기니','Solomon Islands':'솔로몬 제도','Vanuatu':'바누아투','Samoa':'사모아','Tonga':'통가','Kiribati':'키리바시','Micronesia':'미크로네시아','Marshall Islands':'마셜 제도','Palau':'팔라우','Nauru':'나우루','Tuvalu':'투발루'};
  return known[n]||M[f].korean||n;
 }
+// Capital data corrections: accept constitutional/administrative seats as appropriate.
+const capitalUpdates={
+ LKA:{capital:['Sri Jayawardenepura Kotte','Colombo'],capitalKorean:['스리자야와르데네푸라코테','콜롬보'],aliases:['Sri Jayewardenepura Kotte','Sri Jayawardanapura Kotte','Sri Jayawardhanapura Kotte','Sri Jayawardenapura Kotte','스리자야와르데네푸라 코테','스리자야와르데나푸라코테','스리자야와르데네푸라코테','코테']},
+ SWZ:{capital:['Mbabane','Lobamba'],capitalKorean:['음바바네','로밤바'],aliases:['엠바바네','므바바네']},
+ BOL:{capital:['Sucre','La Paz'],capitalKorean:['수크레','라파스'],aliases:[]}
+};
+for(const [k,v] of Object.entries(capitalUpdates)){Object.assign(M[k],{capital:v.capital,capitalKorean:v.capitalKorean,capitalAliases:[...(M[k].capitalAliases||[]),...v.aliases]})}
+const moreNameAliases={USA:['US','U.S.','미합중국'],GBR:['UK','United Kingdom of Great Britain and Northern Ireland','Great Britain'],KOR:['Republic of Korea','한국','남한'],PRK:['DPRK','Democratic People’s Republic of Korea','조선민주주의인민공화국'],RUS:['Russian Federation','러시아연방'],ARE:['UAE','아랍 에미리트 연합국'],CZE:['Czech Republic','체코공화국'],TUR:['Turkiye','터키'],MMR:['Burma','버마'],CPV:['Cape Verde','카보베르데'],SWZ:['Swaziland','스와질란드'],TLS:['East Timor','티모르레스테'],VAT:['Vatican','Holy See','바티칸','교황청'],CIV:['Ivory Coast','코트디부아르'],BIH:['Bosnia and Herzegovina','보스니아헤르체고비나'],MKD:['Republic of North Macedonia','북마케도니아공화국'],STP:['São Tomé and Príncipe','상투메프린시페'],FSM:['Federated States of Micronesia','미크로네시아연방'],COD:['DR Congo','DRC','콩고민주공화국'],COG:['Congo-Brazzaville','콩고공화국']};
+const moreCapitalAliases={KOR:['서울특별시','Seoul Special City'],JPN:['동경','도쿄도','Tokyo Metropolis'],CHN:['북경','Peking'],RUS:['모스크바시','Moskva'],USA:['Washington DC','Washington D.C.','워싱턴디시','워싱턴DC'],GBR:['Greater London'],FRA:['파리시'],CZE:['Praha','프라하'],UKR:['Kiev','키예프','키이우'],MMR:['Nay Pyi Taw','Naypyitaw','네피도','네피도우'],KHM:['프놈펜','Phnom Penh'],THA:['Krung Thep','크룽텝'],TUR:['앙카라','Ankara'],MEX:['Ciudad de México','Mexico DF','멕시코 시티'],SAU:['Riyadh','리야드'],VNM:['Ha Noi','하노이'],ISL:['Reykjavik','레이캬비크','레이캬비크'],KGZ:['Bishkek','비슈케크'],NPL:['Kathmandu','Katmandu','카트만두'],BRN:['Bandar Seri Begawan','반다르스리브가완','반다르세리베가완'],GNQ:['Ciudad de la Paz','시우다드 데 라 파스']};
 const $=id=>document.getElementById(id),langs=['ko','en','ja','es','zh'];
 let lang=langs.find(l=>navigator.language.startsWith(l))||'en';
 try{let s=localStorage.getItem('geoquiz.language');if(langs.includes(s))lang=s}catch{}
@@ -96,7 +130,7 @@ cap|수도 이름|Capital city|首都名|Capital|首都
 ask|어느 나라일까요?|Which country is it?|どの国でしょう？|¿Qué país es?|这是哪个国家？
 ask2|나라와 수도는 어디일까요?|Country and capital?|国名と首都は？|¿País y capital?|国家和首都是？
 blue|지도에서 파란색으로 표시된 나라를 맞혀 보세요.|Name the country highlighted in blue.|青い国の名前を入力してください。|Identifica el país azul.|猜出蓝色国家。
-select|지도에서 이 나라를 클릭하세요.|Select this country on the map.|地図でこの国を選んでください。|Selecciona este país en el mapa.|在地图上选择这个国家。
+select|지도에서 이 나라를 선택하고 확인하세요.|Select this country on the map, then confirm.|地図でこの国を選び、確認してください。|Selecciona este país y confirma.|在地图上选择这个国家并确认。
 outline|파란색 윤곽의 나라를 맞혀 보세요.|Identify the blue outline.|青い輪郭の国を当てよう。|Identifica la silueta azul.|猜出蓝色轮廓的国家。
 neighbors|표시된 모든 나라와 육지 국경을 접하는 나라를 맞혀 보세요.|Which country shares a land border with every country shown?|表示されたすべての国と陸で接する国は？|¿Qué país limita por tierra con todos los que ves?|哪个国家与所有所示国家接壤？
 missing|물음표 자리에 들어갈 나라를 맞혀 보세요.|Which country belongs at the question mark?|「？」に入る国は？|¿Qué país falta en el signo de interrogación?|问号处是哪个国家？
@@ -133,7 +167,21 @@ finish|결과 보기|Results|結果を見る|Resultados|查看结果
 new|다음 나라|Next country|次の国|Siguiente país|下一个国家
 review|오답 복습|Review|復習|Repaso|复习
 exit|복습 마치기|End review|復習終了|Salir del repaso|结束复习
-rotate|회전된 윤곽|Rotated outline|回転した輪郭|Silueta girada|旋转轮廓`.split('\n')){let [key,...v]=line.split('|');dict[key]=v}
+rotate|회전된 윤곽|Rotated outline|回転した輪郭|Silueta girada|旋转轮廓
+modeLabel|게임 모드|Game mode|ゲームモード|Modo de juego|游戏模式
+pickNone|지도를 터치해 국가를 선택하세요.|Tap a country to select it.|地図で国を選んでください。|Toca un país para seleccionarlo.|点击地图选择国家。
+pickReady|선택 완료 · 확인하거나 다시 선택하세요.|Selected · confirm or choose again.|選択済み・確認または選び直し。|Seleccionado · confirma o elige otro.|已选择 · 确认或重新选择。
+pickConfirm|선택 확인|Confirm selection|選択を確認|Confirmar selección|确认选择
+smallHelp|작은 원은 소국입니다. 겹치면 확대하세요.|Small dots mark tiny countries. Zoom in if they overlap.|小さな円は小国です。重なったら拡大。|Los puntos señalan países pequeños. Amplía si se superponen.|小圆点表示小国，重叠时请放大。
+partial|부분 정답입니다!|Partly correct!|部分正解！|¡Parcialmente correcto!|部分正确！
+fullRight|완전 정답|Fully correct|完全正解|Aciertos completos|完全正确
+revealed|100% 공개|100% revealed|100% 公開|100% revelado|已显示100%
+changeConfirm|진행 중인 기록이 초기화됩니다. 계속할까요?|Your current progress will reset. Continue?|進行中の記録がリセットされます。続けますか？|Se reiniciará tu progreso. ¿Continuar?|当前进度将重置，继续吗？
+plusLabel|확대|Zoom in|拡大|Acercar|放大
+minusLabel|축소|Zoom out|縮小|Alejar|缩小
+fitLabel|지도 초기화|Reset map|地図をリセット|Restablecer mapa|重置地图
+anyCapital|여러 수도가 있는 나라는 하나만 맞혀도 됩니다.|For countries with multiple capitals, any accepted capital counts.|首都が複数ある国はいずれか一つで正解。|Si hay varias capitales, basta con una aceptada.|有多个首都的国家，填写其中一个即可。
+`.split('\n')){let [key,...v]=line.split('|');dict[key]=v}
 const t=k=>dict[k]?.[langs.indexOf(lang)]||k,put=(id,x)=>$(id).textContent=x,hide=(id,b)=>$(id).hidden=!!b;
 const modes=['world','pick','shape','near','gap','dual','part','learn'],regions=['all','Asia','Europe','Africa','North America','South America','Oceania'],levels=['easy','normal','hard','expert','extreme'],plays=['free','daily','life','time'];
 const ids=Object.keys(G).filter(k=>M[k]&&M[k].capital?.length&&!'ATF IOT SGS ABW AIA ALA ASM BES BLM BMU COK CUW CYM FLK FRO GGY GIB GRL GUM HKG IMN JEY MAC MAF MNP MSR NCL NFK NIU PCN PRI PYF SHN SPM SXM TCA VGB VIR WLF'.split(' ').includes(k)).sort();
@@ -141,7 +189,8 @@ const region=k=>M[k].region==='Americas'?(M[k].subregion==='South America'?'Sout
 const format={};
 function nameOf(k,l=lang){if(!M[k])return '—';if(l==='ko')return getKorean(k);if(l==='en')return M[k].name;try{return (format[l]??=new Intl.DisplayNames([l],{type:'region',fallback:'none'})).of(M[k].code2)||M[k].name}catch{return M[k].name}}
 function caps(k){let m=M[k];return m.capital.map((c,i)=>lang==='ko'&&m.capitalKorean?.[i]?m.capitalKorean[i]+' ('+c+')':c).join(' · ')}
-function names(k){return [...langs.map(l=>nameOf(k,l)),M[k].korean,...(aliases[getKorean(k)]||[]),...(koreanAliasesByCode[k]||[]),...({USA:['United States of America'],GBR:['Britain'],KOR:['韩国','韓国'],CHN:['中国'],DEU:['Deutschland'],TUR:['Türkiye','Turkey'],CZE:['Czech Republic'],COD:['Democratic Republic of the Congo'],COG:['Republic of the Congo']}[k]||[])].map(norm).filter(Boolean)}
+function names(k){return [...langs.map(l=>nameOf(k,l)),M[k].korean,...(aliases[getKorean(k)]||[]),...(koreanAliasesByCode[k]||[]),...(moreNameAliases[k]||[]),...({USA:['United States of America'],GBR:['Britain'],KOR:['韩国','韓国'],CHN:['中国'],DEU:['Deutschland'],TUR:['Türkiye','Turkey'],CZE:['Czech Republic'],COD:['Democratic Republic of the Congo'],COG:['Republic of the Congo']}[k]||[])].map(norm).filter(Boolean)}
+function capitalNames(k){let m=M[k];return [...m.capital,...(m.capitalKorean||[]),...(m.capitalAliases||[]),...(moreCapitalAliases[k]||[])].map(norm).filter(Boolean)}
 const borders=k=>M[k].borders.filter(a=>ids.includes(a)&&a!==k);
 function shuffle(a,r=Math.random){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const nearSets={};
@@ -149,17 +198,29 @@ for(let k of ids){let a=borders(k);if(a.length&&ids.filter(j=>a.every(v=>borders
 const pos=k=>G[k][0].at(-1).map(v=>v/10000),distance=(a,b)=>{let [x,y]=dots[a],[u,v]=dots[b];return Math.hypot(Math.min(Math.abs(u-x),360-Math.abs(u-x))*Math.cos(y*Math.PI/180),y-v)};
 function around(k){let a=borders(k);return a.length?a:ids.filter(i=>i!==k).sort((a,b)=>distance(a,k)-distance(b,k)).slice(0,3)}
 let mode='world',area='all',level='normal',play='free',queue=[],wrong=new Set(),review=false,q='',n=0,points=0,hits=0,streak=0,lives=3,stage=0,done=false,over=false,waiting=false,real=false,choice='',result=[],end=0,seedDate='',order=[],angle=0,best=0,initial=true;
-try{best=+localStorage.getItem('geoquiz.best')||0}catch{}
+const bestByMode={};
+try{
+ const saved=JSON.parse(localStorage.getItem('geoquiz.bests')||'{}');
+ for(const k of modes)if(Number.isFinite(saved?.[k])&&saved[k]>=0)bestByMode[k]=saved[k];
+ if(!('world' in bestByMode))bestByMode.world=+localStorage.getItem('geoquiz.best')||0;
+ const mistakes=JSON.parse(localStorage.getItem('geoquiz.mistakes')||'[]');
+ if(Array.isArray(mistakes))wrong=new Set(mistakes.filter(k=>ids.includes(k)));
+}catch{}
+function saveMistakes(){try{localStorage.setItem('geoquiz.mistakes',JSON.stringify([...wrong]))}catch{}}
+function loadBest(){best=bestByMode[mode]||0}
+function saveBest(){if(streak>best){best=streak;bestByMode[mode]=best;try{localStorage.setItem('geoquiz.bests',JSON.stringify(bestByMode))}catch{}}}
 const countPts=()=>mode==='dual'?2:1,score=x=>+x.toFixed(1),last=()=>review?!queue.length:play==='daily'?n>=10:play==='life'&&lives<=0;
-const eligible=k=>(area==='all'||region(k)===area)&&(mode!=='near'||nearSets[k])&&(mode!=='gap'||borders(k).length>=2);
+const eligibleFor=(k,m=mode,r=area)=>(r==='all'||region(k)===r)&&(m!=='near'||!!nearSets[k])&&(m!=='gap'||borders(k).length>=2);
+const eligible=k=>eligibleFor(k);
+const availableRegion=r=>ids.some(k=>eligibleFor(k,mode,r));
 function reset(){
  review=false;points=hits=n=streak=end=0;lives=3;over=false;queue=[];waiting=play==='time';seedDate=new Date().toISOString().slice(0,10);
  if(play==='daily'){mode='world';area='all';let seed=Number(seedDate.replaceAll('-',''));queue=shuffle(ids,()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)).slice(0,10)}
- issue()
+ if(!availableRegion(area))area='all';loadBest();issue()
 }
 function issue(){
  drag=null;
- if(!queue.length){let pool=ids.filter(eligible);queue=shuffle(pool);if(initial){let first=shuffle(['BRA','ITA','KOR','ESP','JPN','IND','THA','FRA','DEU','TUR','MEX'])[0];queue=[first,...queue.filter(k=>k!==first)]}if(queue.length>1&&queue[0]===q)queue.push(queue.shift())}
+ if(!queue.length){let pool=ids.filter(eligible);queue=shuffle(pool);if(initial&&queue.length){let first=shuffle(['BRA','ITA','KOR','ESP','JPN','IND','THA','FRA','DEU','TUR','MEX'].filter(k=>pool.includes(k)))[0];if(first)queue=[first,...queue.filter(k=>k!==first)]}if(queue.length>1&&queue[0]===q)queue.push(queue.shift())}
  initial=false;q=queue.shift();done=real=false;stage=0;choice='';result=[];$('country').value=$('capital').value='';
  if(q){order=around(q);angle=35+Math.random()*290}
  render();draw()
@@ -167,12 +228,13 @@ function issue(){
 function finish(){over=true;end=0;render();draw()}
 function grade(skip=false){
  if(!q||done||over||waiting||mode==='learn')return;
+ if(mode==='pick'&&!skip&&!choice)return;
  if(end&&Date.now()>=end)return finish();
  let c=norm($('country').value),a=norm($('capital').value);
  if(!skip&&mode!=='pick'&&!c&&!(mode==='dual'&&a)){hide('feedback',false);put('feedback',t('fill'));return}
- let m=M[q];result=[!skip&&(mode==='pick'?choice===q:names(q).includes(c))];
- if(mode==='dual')result.push(!skip&&!!a&&[...m.capital,...(m.capitalKorean||[]),...(m.capitalAliases||[])].map(norm).includes(a));
- let win=result.every(Boolean);done=true;real=true;n++;if(win){hits++;streak++;if(review)wrong.delete(q);if(streak>best){best=streak;try{localStorage.setItem('geoquiz.best',best)}catch{}}}else{streak=0;wrong.add(q);if(play==='life'&&!review)lives--}
+ if(skip)choice='';let m=M[q];result=[!skip&&(mode==='pick'?choice===q:names(q).includes(c))];
+ if(mode==='dual')result.push(!skip&&!!a&&capitalNames(q).includes(a));
+ let win=result.every(Boolean);done=true;real=true;n++;if(win){hits++;streak++;wrong.delete(q);saveBest()}else{streak=0;wrong.add(q);if(play==='life'&&!review)lives--}saveMistakes();
  points=score(points+result.filter(Boolean).length*(1-stage*.2));render();draw()
 }
 function advance(){if(over)return reset();if(waiting){waiting=false;end=Date.now()+60000;render();draw();return}if(mode==='learn')return issue();if(!done)return grade(true);if(last())return finish();issue()}
@@ -183,7 +245,27 @@ function hints(){
  let other=mode==='dual'||mode==='near'||names(q).some(x=>norm(c).includes(x))?t('cap')+' · '+c[0]+'…':t('cap')+' · '+caps(q);
  return [first,other,t('len')+' · '+letters.length,t('first')+' · '+letters[0]]
 }
-function options(id,values,v){let el=$(id);el.replaceChildren(...values.map(k=>new Option(t(k),k)));el.value=v}
+function options(id,values,v){let el=$(id);el.replaceChildren(...values.map(k=>{let o=new Option(t(k),k);if(id==='region')o.disabled=!availableRegion(k);return o}));el.value=v}
+let renderedNav='';
+function updateModeUI(){
+ const key=lang+'|'+mode,nav=$('modes');
+ if(renderedNav!==key){
+  const left=nav.scrollLeft;
+  nav.innerHTML=modes.map((k,i)=>`<button data-mode="${k}" class="${mode===k?'active':''}" aria-pressed="${mode===k}"><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>${t(k)}</button>`).join('');
+  nav.scrollLeft=left;const a=nav.querySelector('.active');
+  if(a&&nav.clientWidth){const r=a.getBoundingClientRect(),n=nav.getBoundingClientRect();if(r.left<n.left)nav.scrollLeft+=r.left-n.left;else if(r.right>n.right)nav.scrollLeft+=r.right-n.right}
+  renderedNav=key;
+ }
+ options('modeSelect',modes,mode);put('modeLabel',t('modeLabel'));
+}
+function pickUI(){
+ const active=mode==='pick'&&!!q&&!done&&!over&&!waiting;
+ hide('pickControls',!active);
+ put('pickStatus',t(choice?'pickReady':'pickNone'));put('confirmPick',t('pickConfirm'));$('confirmPick').disabled=!choice;
+ if(mode==='pick'&&active){for(const e of svg.querySelectorAll('.pending-choice'))e.classList.remove('pending-choice');
+  if(choice){for(const e of svg.querySelectorAll('[data-code="'+choice+'"]'))e.classList.add('pending-choice')}}
+}
+function canChange(){return !(n||stage||end||choice||$('country').value||$('capital').value)||over||window.confirm(t('changeConfirm'))}
 function clock(){put('special',review?t('review'):play==='time'&&!over?'◷ '+(waiting?60:Math.max(0,Math.ceil((end-Date.now())/1000)))+' s':play==='life'?'♥ '+lives+' / 3':play==='daily'?seedDate+' · UTC':'')}
 setInterval(()=>{if(end){if(Date.now()>=end)finish();else clock()}},200);
 function summary(){return 'GeoQuiz · '+t(mode)+' · '+t(play)+'\n'+(play==='daily'?seedDate+' · ':'')+t('right')+' '+hits+'/'+n+' · '+t('pts')+' '+points+' / '+n*countPts()}
@@ -191,28 +273,30 @@ const icons=['M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M2 12h20M12 2q-9 10 0 20Q21
 icons.splice(6,0,'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z');
 function render(){
  $('lang').value=lang;let learn=mode==='learn',pick=mode==='pick',dual=mode==='dual',puzzle=['shape','dual','near','gap','part'].includes(mode),blocked=over||waiting||!q;
- $('modes').innerHTML=modes.map((k,i)=>`<button data-mode="${k}" class="${mode===k?'active':''}" aria-pressed="${mode===k}"><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>${t(k)}</button>`).join('');
- $('modes').querySelector('.active').scrollIntoView({block:'nearest',inline:'nearest'});
+ updateModeUI();document.documentElement.lang=lang;
  for(let [id,v] of [['rLabel','region'],['lLabel','level'],['pLabel','play'],['how','how'],['close','ok'],['check','submit']])put(id,t(v));
- options('region',regions,area);options('level',levels,level);options('play',plays,play);
+ options('region',regions,area);options('level',levels,level);options('play',plays,play);for(const [id,key] of [['modeSelect','modeLabel'],['region','region'],['level','level'],['play','play']])$(id).setAttribute('aria-label',t(key));
  hide('levelWrap',!(mode==='shape'||dual));$('region').disabled=play==='daily';$('play').disabled=learn;
  put('restart','↻ '+t(review?'exit':'reset'));$('restart').title=t(review?'exit':'reset');put('mapTitle',t(real||!puzzle?'map':level==='extreme'&&['shape','dual'].includes(mode)?'rotate':mode));
  put('mark',over?t('done'):done?t('pts')+' +'+score(result.filter(Boolean).length*(1-stage*.2)):learn?t('learn'):play==='daily'&&!review?Math.min(10,n+!done)+' / 10':t('pts')+' +'+score(countPts()*(1-stage*.2)));
- put('mapNote',t(puzzle&&!real?mode==='near'?'border':'isolated':'pan'));hide('toggle',!done||!puzzle||blocked);put('toggle',t(real?'back':'map'));
- $('stats').innerHTML=[['pts',points],['right',hits+'/'+n],['streak',streak]].map(([k,v])=>'<div><b>'+v+'</b><small>'+t(k)+'</small></div>').join('');
- hide('stats',learn);clock();
+ put('mapNote',t(puzzle&&!real?mode==='near'?'border':'isolated':'pan')+(pick&&!done?' · '+t('smallHelp'):''));hide('toggle',!done||!puzzle||blocked);put('toggle',t(real?'back':'map'));
+ $('stats').innerHTML=[['pts',points],[dual?'fullRight':'right',hits+'/'+n],['streak',streak]].map(([k,v])=>'<div><b>'+v+'</b><small>'+t(k)+'</small></div>').join('');
+ hide('stats',learn);hide('bestRecord',learn);put('bestRecord',t('best')+' · '+best);clock();
  put('question',!q?t('empty'):over?t('done'):waiting?t('time'):learn||pick?nameOf(q):dual?t('ask2'):t('ask'));
  put('desc',!q?'':over?t('best')+' · '+best:learn?t(region(q))+' · '+t('cap')+' '+caps(q):t({world:'blue',pick:'select',dual:'both',gap:'missing',near:'neighbors',shape:'outline',part:'partDesc'}[mode]));
+ put('mobileQuestion',$('question').textContent);put('mobileDesc',$('desc').textContent);
+ if(dual&&!blocked&&!done){$('desc').textContent+=' '+t('anyCapital');$('mobileDesc').textContent=$('desc').textContent}
  hide('flag',!learn||blocked);if(learn&&q){$('flag').src='https://flagcdn.com/w160/'+M[q].code2.toLowerCase()+'.png';$('flag').alt=M[q].flag}
  hide('form',pick||learn||blocked||done);hide('capital',!dual);
  for(let [id,label] of [['country','name'],['capital','cap']]){$(id).placeholder=t(label)+(id==='capital'?' (KO / EN)':'');$(id).setAttribute('aria-label',t(label))}
  hide('feedback',!done&&!over);$('feedback').className='note '+(over?'':result.every(Boolean)?'good':'bad');
- if(over)put('feedback',summary());else if(done){put('feedback',t(result.every(Boolean)?'yes':'no')+'  +'+score(result.filter(Boolean).length*(1-stage*.2))+'\n'+(choice&&choice!==q?t('choose')+' · '+nameOf(choice)+'\n':'')+(result[0]?'✓ ':'✗ ')+nameOf(q)+(lang==='ko'?' ('+M[q].name+')':'')+'\n'+(dual?(result[1]?'✓ ':'✗ '):'')+t('cap')+' · '+caps(q))}
- hide('hint',!over&&(learn||pick||blocked||done));$('hint').disabled=!over&&stage>=(mode==='part'?3:4);put('hint',over?t('share'):mode==='part'?t('reveal')+' '+(stage+1)*25+'%':t('hint')+' '+stage+'/4');
+ if(over)put('feedback',summary());else if(done){put('feedback',t(result.every(Boolean)?'yes':result.some(Boolean)?'partial':'no')+'  +'+score(result.filter(Boolean).length*(1-stage*.2))+'\n'+(choice&&choice!==q?t('choose')+' · '+nameOf(choice)+'\n':'')+(result[0]?'✓ ':'✗ ')+nameOf(q)+(lang==='ko'?' ('+M[q].name+')':'')+'\n'+(dual?(result[1]?'✓ ':'✗ '):'')+t('cap')+' · '+caps(q))}
+ hide('hint',!over&&(learn||pick||blocked||done));$('hint').disabled=!over&&stage>=(mode==='part'?3:4);put('hint',over?t('share'):mode==='part'?(stage>=3?t('revealed'):t('reveal')+' '+(stage+2)*25+'%'):t('hint')+' '+stage+'/4');
  hide('next',!q);put('next',t(over?'reset':waiting?'start':learn?'new':!done?'skip':last()?'finish':'next')+' →');
  $('tips').replaceChildren();if(stage&&!over&&mode!=='part')for(let h of hints().slice(0,stage)){let li=document.createElement('li');li.textContent=h;$('tips').append(li)}
  put('mistakes',t('wrong')+' · '+wrong.size);put('review',t(review?'exit':'again'));$('review').disabled=!review&&(![...wrong].some(eligible)||!!end||learn);put('wrong',[...wrong].map(k=>nameOf(k)).join(' · '));
- $('rules').innerHTML=['guide','levels','challenge'].map(k=>'<p>'+t(k)+'</p>').join('');
+ pickUI();for(const [id,key] of [['plus','plusLabel'],['minus','minusLabel'],['fit','fitLabel']]){$(id).setAttribute('aria-label',t(key));$(id).title=t(key)}
+ $('rules').innerHTML=['guide','levels','challenge','anyCapital'].map(k=>'<p>'+t(k)+'</p>').join('');
 }
 const svg=$('map');let W,H,X,Y,Z,minZ,maxZ,home,drag=null,paths='',bounds={},dots={},cache='';
 function build(){
@@ -224,7 +308,7 @@ function build(){
  }}
 build();
 function combine(keys){return [0,1,2,3].map(i=>(i<2?Math.min:Math.max)(...keys.map(k=>bounds[k][i])))}
-function setView(){let g=$('earth');if(!g)return;g.setAttribute('transform',`translate(${W/2} ${H/2}) scale(${Z}) translate(${-X} ${-Y})`);for(let e of g.querySelectorAll('[data-size]'))e.setAttribute(e.tagName==='circle'?'r':'font-size',e.dataset.size/Z)}
+function setView(){let g=$('earth');if(!g)return;g.setAttribute('transform',`translate(${W/2} ${H/2}) scale(${Z}) translate(${-X} ${-Y})`);for(let e of g.querySelectorAll('[data-size]'))e.setAttribute(e.tagName==='circle'?'r':'font-size',e.dataset.size/Z);for(const e of g.querySelectorAll('.small-marker')){const k=e.dataset.code,b=bounds[k],size=Math.max(b[2]-b[0],b[3]-b[1]),small=(size<1.5||['KIR','TUV','FSM','MHL','MDV','SYC','PLW','TON','VUT','ATG','KNA','VCT'].includes(k))&&size*Z<11;e.style.display=small?'':'none';e.setAttribute('r',4.5/Z)}}
 function zoom(f,x=W/2,y=H/2){let z=Math.max(minZ,Math.min(maxZ,Z*f));X+=(x-W/2)*(1/Z-1/z);Y+=(y-H/2)*(1/Z-1/z);Z=z;setView()}
 function draw(){
  resetMapGesture();
@@ -248,14 +332,18 @@ function draw(){
  html+='<g fill="#fcfdf9" stroke="#8baabb" stroke-width=".85">'+cache+'</g>';
  if(selected){let b=bounds[q],sz=Math.max(b[2]-b[0],b[3]-b[1]);let span=Math.max(10,sz*2.4);center=[(b[0]+b[2])/2,(b[1]+b[3])/2];box=[center[0]-span*.5,center[1]-span*.4,center[0]+span*.5,center[1]+span*.4];
  if(sz<1.4||['KIR','TUV','FSM','MHL','MDV','SYC','PLW','TON','VUT'].includes(q))html+='<circle cx="'+dots[q][0]+'" cy="'+dots[q][1]+'" data-size="13" fill="none" stroke="#175be0" stroke-width="2" vector-effect="non-scaling-stroke" />'}
- if(pick&&area!=='all'){let keys=ids.filter(eligible);if(keys.length)box=combine(keys)}
+ if(pick){
+ const keys=ids.filter(eligible);
+ if(area!=='all'&&keys.length)box=combine(keys);
+ html+='<g class="micro-markers">'+keys.map(k=>'<circle class="small-marker" data-code="'+k+'" cx="'+dots[k][0]+'" cy="'+dots[k][1]+'" r="1"/>').join('')+'</g>';
+ }
  }
  svg.innerHTML='<g id="earth">'+html+'</g>';
  if(!isolated&&selected){let p=$('g'+q);p.setAttribute('fill','#2565e7');p.setAttribute('stroke','#1047ad');p.setAttribute('stroke-width','1.7');p.parentNode.append(p);if(choice&&choice!==q&&$('g'+choice))$('g'+choice).setAttribute('fill','#ef9066')}
  X=(box[0]+box[2])/2;Y=(box[1]+box[3])/2;Z=Math.min(W/(box[2]-box[0]),H/(box[3]-box[1]))*pad;
  if(isolated&&!rot)Z=Math.max(Z,Math.min(W,H)*.12/Math.max(bounds[q][2]-bounds[q][0],bounds[q][3]-bounds[q][1]));
  if(isolated&&!rot&&Z>Math.min(W/(box[2]-box[0]),H/(box[3]-box[1]))*pad)[X,Y]=center;
- minZ=isolated?Z*.6:Math.min(W/375,H/180);maxZ=Math.max(7000,Z*5);home=[X,Y,Z];setView()
+ minZ=isolated?Z*.6:Math.min(Z, W/375,H/180);maxZ=Math.max(7000,Z*5);home=[X,Y,Z];setView();pickUI()
 }
 function bindMapControl(id,action){
  const b=$(id);let start=null,lastTouch=-Infinity;
@@ -330,17 +418,29 @@ function endMapPointer(e,cancelled){
   pinching=null;drag={id,x:v.x,y:v.y,X,Y,moved:true};return;
  }
  resetMapGesture();
- if(tap&&mode==='pick'&&d.k&&M[d.k]&&!done&&!over&&!waiting){choice=d.k;grade()}
+ if(tap&&mode==='pick'&&d.k&&ids.includes(d.k)&&eligible(d.k)&&!done&&!over&&!waiting){choice=d.k;pickUI()}
 }
 svg.onpointerup=e=>endMapPointer(e,false);
 svg.onpointercancel=e=>endMapPointer(e,true);
 svg.onlostpointercapture=e=>endMapPointer(e,true);
-$('modes').onclick=e=>{let k=e.target.closest('button')?.dataset.mode;if(!k||k===mode)return;mode=k;if(play==='daily'||mode==='learn')play='free';reset()};
-$('lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem('geoquiz.language',lang)}catch{}let old=[X,Y,Z];render();draw();if(old.every(Number.isFinite)){[X,Y,Z]=old;setView()}};
-$('region').onchange=e=>{area=e.target.value;reset()};$('level').onchange=e=>{level=e.target.value;reset()};$('play').onchange=e=>{play=e.target.value;reset()};
-$('form').onsubmit=e=>{e.preventDefault();grade()};$('country').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'&&mode==='dual'){e.preventDefault();$('capital').focus()}};
-$('next').onclick=advance;$('hint').onclick=async()=>{if(over){try{await navigator.clipboard.writeText(summary());put('hint',t('copied'))}catch{prompt(t('share'),summary())}return}if(stage<4&&!done){stage++;render();draw()}};
-$('review').onclick=()=>{if(review)return reset();review=true;play='free';queue=shuffle([...wrong].filter(eligible));points=n=streak=hits=end=0;waiting=over=false;issue()};
+function changeMode(k){if(!modes.includes(k)||k===mode)return;if(!canChange()){render();return}mode=k;if(play==='daily'||mode==='learn')play='free';reset()}
+$('modes').onclick=e=>changeMode(e.target.closest('button')?.dataset.mode);
+$('modeSelect').onchange=e=>changeMode(e.target.value);
+function redrawKeepView(){const old=[X,Y,Z];draw();if($('earth')&&old.every(Number.isFinite)){[X,Y,Z]=old;setView()}}
+$('lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem('geoquiz.language',lang)}catch{}render();redrawKeepView()};
+$('region').onchange=e=>{const v=e.target.value;if(!availableRegion(v)||!canChange()){render();return}area=v;reset()};
+$('level').onchange=e=>{const v=e.target.value;if(!canChange()){render();return}level=v;reset()};
+$('play').onchange=e=>{const v=e.target.value;if(!canChange()){render();return}play=v;reset()};
+$('restart').onclick=()=>{if(canChange())reset()};
+$('form').onsubmit=e=>{e.preventDefault();grade()};
+$('country').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'&&mode==='dual'){e.preventDefault();if($('capital').value||!$('country').value)grade();else $('capital').focus()}};
+$('confirmPick').onclick=()=>{if(choice)grade()};
+$('next').onclick=advance;
+$('hint').onclick=async()=>{
+ if(over){try{await navigator.clipboard.writeText(summary());put('hint',t('copied'))}catch{prompt(t('share'),summary())}return}
+ if(stage<(mode==='part'?3:4)&&!done){const scroll=window.scrollY;stage++;render();redrawKeepView();window.scrollTo(0,scroll)}
+};
+$('review').onclick=()=>{if(!canChange())return;if(review)return reset();const pool=[...wrong].filter(eligible);if(!pool.length)return;review=true;play='free';queue=shuffle(pool);points=n=streak=hits=end=0;waiting=over=false;issue()};
 $('toggle').onclick=()=>{real=!real;render();draw()};$('help').onclick=()=>$('dialog').showModal();$('close').onclick=()=>$('dialog').close();
 new ResizeObserver(()=>{
  if(svg.clientWidth===W&&svg.clientHeight===H)return;
