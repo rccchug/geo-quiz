@@ -6,6 +6,10 @@
 @media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr) 305px}.wrap{padding:0 2%}.side{padding:16px}.tools label>span{display:none}}
 @media(max-width:750px){.grid{grid-template-columns:1fr;gap:10px}.wrap{padding:0 12px}header .wrap{height:58px;gap:7px}h1{font-size:21px}header select,header button{padding:6px;font-size:13px}nav{gap:19px}nav button{font-size:14px;padding:12px 0 10px}.tools{margin:10px 0;gap:5px}.tools select,.tools button{font-size:12px;padding:7px 4px;max-width:36vw}.tools label{max-width:36vw}.tools button{max-width:100%}#stage{height:clamp(235px,36svh,390px)}.mapfoot,.mhead{padding:8px 12px;font-size:12px}.mapfoot{font-size:11px}.side h2{margin:12px 0 5px;font-size:20px}.stats{padding:7px 0}.stats b{font-size:18px}.zoom{left:7px;top:8px}.zoom button{height:30px;width:30px}.side{padding:13px}.card{border-radius:14px}#clues b{font-size:14px;padding:7px}#clues{gap:6px;padding:10px}nav button.active{border-bottom-width:3px}}
 nav{scrollbar-width:thin}nav button{font-size:14px}nav{gap:19px}#map.pick path[data-code]:hover{fill:#7cb3ff}.side{min-width:0}#wrong{overflow-wrap:anywhere}#map{background:radial-gradient(ellipse at center,#e5f4f9,transparent)}@media(max-width:750px){nav{gap:16px}nav button{font-size:13px}.tools{justify-content:flex-start}.tools label{flex:1;min-width:0;max-width:none}.tools select{width:100%;max-width:none}.tools button{font-size:0}.tools button:before{content:"↻";font-size:16px}.tools button{padding:4px 7px}}
+/* Touch-friendly map controls. Keep page scrolling available outside the map. */
+#map,#map *{touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#zoom button{touch-action:manipulation}
+@media(pointer:coarse){#zoom button{width:44px;height:44px;font-size:22px}#zoom{gap:6px}}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6744341931904177"
      crossorigin="anonymous"></script>
@@ -107,7 +111,7 @@ yes|정답입니다!|Correct!|正解！|¡Correcto!|答对了！
 no|정답을 확인해 보세요.|Here's the answer.|正解を確認しよう。|Esta es la respuesta.|查看正确答案。
 choose|선택한 나라|Your choice|選んだ国|Tu elección|你选择的国家
 fill|답을 입력해 주세요.|Enter an answer.|答えを入力してください。|Introduce una respuesta.|请输入答案。
-pan|드래그로 이동 · 휠 또는 ±로 확대 및 축소|Drag to move · Wheel or ± to zoom|ドラッグで移動 · ±で拡大縮小|Arrastra para mover · Usa ± para ampliar|拖动平移 · 使用 ± 缩放
+pan|드래그로 이동 · 두 손가락, 휠 또는 ±로 확대·축소|Drag to move · Pinch, wheel or ± to zoom|ドラッグで移動 · ピンチまたは±で拡大縮小|Arrastra para mover · Pellizca o usa ± para ampliar|拖动平移 · 双指或 ± 缩放
 isolated|세계지도 없이 모양과 국경만 보세요.|Use only shapes and borders.|形と国境だけが手がかりです。|Usa solo las formas y fronteras.|仅根据轮廓与边界作答
 map|세계지도|World map|世界地図|Mapamundi|世界地图
 back|문제 보기|Show puzzle|問題を見る|Ver pregunta|查看题目
@@ -223,6 +227,7 @@ function combine(keys){return [0,1,2,3].map(i=>(i<2?Math.min:Math.max)(...keys.m
 function setView(){let g=$('earth');if(!g)return;g.setAttribute('transform',`translate(${W/2} ${H/2}) scale(${Z}) translate(${-X} ${-Y})`);for(let e of g.querySelectorAll('[data-size]'))e.setAttribute(e.tagName==='circle'?'r':'font-size',e.dataset.size/Z)}
 function zoom(f,x=W/2,y=H/2){let z=Math.max(minZ,Math.min(maxZ,Z*f));X+=(x-W/2)*(1/Z-1/z);Y+=(y-H/2)*(1/Z-1/z);Z=z;setView()}
 function draw(){
+ resetMapGesture();
  W=svg.clientWidth;H=svg.clientHeight;let active=q&&!waiting&&!over,pick=mode==='pick'&&!done&&active,near=mode==='near'&&active&&!real,gap=mode==='gap'&&active&&!real,isolated=active&&!real&&['shape','dual','gap','part'].includes(mode);
  hide('clues',!near);hide('zoom',near);svg.classList.toggle('pick',!!pick);
  if(near){$('clues').replaceChildren(...nearSets[q].map(k=>{let b=document.createElement('b');b.textContent=M[k].flag+' '+nameOf(k);return b}));svg.innerHTML='';return}
@@ -252,11 +257,84 @@ function draw(){
  if(isolated&&!rot&&Z>Math.min(W/(box[2]-box[0]),H/(box[3]-box[1]))*pad)[X,Y]=center;
  minZ=isolated?Z*.6:Math.min(W/375,H/180);maxZ=Math.max(7000,Z*5);home=[X,Y,Z];setView()
 }
-$('plus').onclick=()=>zoom(1.8);$('minus').onclick=()=>zoom(1/1.8);$('fit').onclick=()=>{[X,Y,Z]=home;setView()};
+function bindMapControl(id,action){
+ const b=$(id);let start=null,lastTouch=-Infinity;
+ b.onpointerdown=e=>{if(e.pointerType==='touch')start={id:e.pointerId,x:e.clientX,y:e.clientY}};
+ b.onpointercancel=()=>{start=null};
+ b.onpointerup=e=>{
+  if(e.pointerType!=='touch')return;
+  const d=start;start=null;
+  if(d&&d.id===e.pointerId&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<12){
+   lastTouch=performance.now();action();
+  }
+ };
+ b.onclick=e=>{if(e.detail!==0&&performance.now()-lastTouch<600)return;action()};
+}
+bindMapControl('plus',()=>zoom(1.8));
+bindMapControl('minus',()=>zoom(1/1.8));
+bindMapControl('fit',()=>{[X,Y,Z]=home;setView()});
 svg.onwheel=e=>{e.preventDefault();let b=svg.getBoundingClientRect();zoom(e.deltaY>0?.8:1.25,e.clientX-b.left,e.clientY-b.top)};
-svg.onpointerdown=e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,X,Y,k:e.target.dataset.code,moved:false};svg.setPointerCapture(e.pointerId)};
-svg.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.moved=true;if(drag.moved){X=drag.X-dx/Z;Y=drag.Y-dy/Z;setView()}};
-svg.onpointercancel=()=>drag=null;svg.onpointerup=e=>{if(!drag)return;let d=drag;drag=null;if(!d.moved&&mode==='pick'&&d.k&&M[d.k]&&!done&&!over&&!waiting){choice=d.k;grade()}};
+// Track every pointer so pinching changes the map scale without submitting an answer.
+const mapPointers=new Map();
+let pinching=null,multiTouch=false;
+function resetMapGesture(){
+ mapPointers.clear();drag=null;pinching=null;multiTouch=false;
+}
+function mapPoint(e){
+ const r=svg.getBoundingClientRect();
+ const hit=e.pointerType==='touch'?document.elementFromPoint(e.clientX,e.clientY):e.target;
+ return {x:e.clientX-r.left,y:e.clientY-r.top,k:hit?.closest?.('[data-code]')?.dataset.code};
+}
+function pinchPair(){
+ const [a,b]=mapPointers.values();
+ return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}:null;
+}
+svg.onpointerdown=e=>{
+ if((e.pointerType==='mouse'&&e.button!==0)||!$('earth')||!Number.isFinite(Z)||Z<=0)return;
+ if(mapPointers.size===0)resetMapGesture();
+ const p=mapPoint(e);
+ mapPointers.set(e.pointerId,p);
+ try{svg.setPointerCapture(e.pointerId)}catch{}
+ if(mapPointers.size===1){
+  drag={id:e.pointerId,x:p.x,y:p.y,X,Y,k:p.k,moved:false};
+ }else{
+  multiTouch=true;drag=null;pinching=pinchPair();
+ }
+};
+svg.onpointermove=e=>{
+ if(!mapPointers.has(e.pointerId))return;
+ const p=mapPoint(e);
+ mapPointers.set(e.pointerId,p);
+ if(mapPointers.size>=2){
+  const next=pinchPair(),prev=pinching;
+  if(prev&&next){
+   const wx=X+(prev.x-W/2)/Z,wy=Y+(prev.y-H/2)/Z;
+   const z=Math.max(minZ,Math.min(maxZ,Z*next.d/prev.d));
+   X=wx-(next.x-W/2)/z;Y=wy-(next.y-H/2)/z;Z=z;setView();
+  }
+  pinching=next;multiTouch=true;return;
+ }
+ if(!drag||drag.id!==e.pointerId)return;
+ const dx=p.x-drag.x,dy=p.y-drag.y;
+ if(Math.hypot(dx,dy)>7)drag.moved=true;
+ if(drag.moved){X=drag.X-dx/Z;Y=drag.Y-dy/Z;setView()}
+};
+function endMapPointer(e,cancelled){
+ if(!mapPointers.has(e.pointerId))return;
+ const d=drag,p=mapPoint(e);
+ const tap=!cancelled&&!multiTouch&&mapPointers.size===1&&d&&d.id===e.pointerId&&!d.moved&&Math.hypot(p.x-d.x,p.y-d.y)<=7;
+ mapPointers.delete(e.pointerId);
+ if(mapPointers.size>=2){pinching=pinchPair();drag=null;return}
+ if(mapPointers.size===1){
+  const [id,v]=mapPointers.entries().next().value;
+  pinching=null;drag={id,x:v.x,y:v.y,X,Y,moved:true};return;
+ }
+ resetMapGesture();
+ if(tap&&mode==='pick'&&d.k&&M[d.k]&&!done&&!over&&!waiting){choice=d.k;grade()}
+}
+svg.onpointerup=e=>endMapPointer(e,false);
+svg.onpointercancel=e=>endMapPointer(e,true);
+svg.onlostpointercapture=e=>endMapPointer(e,true);
 $('modes').onclick=e=>{let k=e.target.closest('button')?.dataset.mode;if(!k||k===mode)return;mode=k;if(play==='daily'||mode==='learn')play='free';reset()};
 $('lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem('geoquiz.language',lang)}catch{}let old=[X,Y,Z];render();draw();if(old.every(Number.isFinite)){[X,Y,Z]=old;setView()}};
 $('region').onchange=e=>{area=e.target.value;reset()};$('level').onchange=e=>{level=e.target.value;reset()};$('play').onchange=e=>{play=e.target.value;reset()};
@@ -264,5 +342,12 @@ $('form').onsubmit=e=>{e.preventDefault();grade()};$('country').onkeydown=e=>{if
 $('next').onclick=advance;$('hint').onclick=async()=>{if(over){try{await navigator.clipboard.writeText(summary());put('hint',t('copied'))}catch{prompt(t('share'),summary())}return}if(stage<4&&!done){stage++;render();draw()}};
 $('review').onclick=()=>{if(review)return reset();review=true;play='free';queue=shuffle([...wrong].filter(eligible));points=n=streak=hits=end=0;waiting=over=false;issue()};
 $('toggle').onclick=()=>{real=!real;render();draw()};$('help').onclick=()=>$('dialog').showModal();$('close').onclick=()=>$('dialog').close();
-new ResizeObserver(draw).observe($('stage'));reset()
+new ResizeObserver(()=>{
+ if(svg.clientWidth===W&&svg.clientHeight===H)return;
+ const old=[X,Y,Z],ratio=home&&Number.isFinite(Z)?Z/home[2]:1;
+ draw();
+ if($('earth')&&old.every(Number.isFinite)&&home){
+  X=old[0];Y=old[1];Z=Math.max(minZ,Math.min(maxZ,home[2]*ratio));setView();
+ }
+}).observe($('stage'));reset()
 </script></body></html>
