@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://geomapquiz.netlify.app/sitemap.xml
+Sitemap: https://geoquiz.shymap.workers.dev/sitemap.xml
