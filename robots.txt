@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://geoquiz.shymap.workers.dev/sitemap.xml
+Sitemap: https://geomapquiz.pages.dev/sitemap.xml
